@@ -17,7 +17,6 @@ pub enum MediaState {
         position_secs: Option<u64>,
         duration_secs: Option<u64>,
     },
-    Deferred(String),
     Hidden(&'static str),
     Idle,
 }

@@ -113,7 +113,7 @@ fn main() {
 
     let _tray_icon = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("FeatherRPC — Lightweight Discord Rich Presence")
+        .with_tooltip("FeatherRPC - Lightweight Discord Rich Presence")
         .with_icon(load_tray_icon())
         .build()
         .expect("Failed to create tray icon");
@@ -261,7 +261,7 @@ fn main() {
                         end_ts,
                     );
                 }
-                MediaState::Deferred(_) | MediaState::Hidden(_) | MediaState::Idle => {
+                MediaState::Hidden(_) | MediaState::Idle => {
                     if matches!(last_state, MediaState::Playing { .. }) {
                         ipc.clear_activity();
                         track_start_ts = None;

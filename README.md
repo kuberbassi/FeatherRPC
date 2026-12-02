@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="FeatherRPC Logo" width="110" height="110" />
+  <img src="assets/logo.png" alt="FeatherRPC Logo" width="120" height="120" />
   <h1>FeatherRPC</h1>
   <p><strong>Ultra-lightweight, privacy-first Discord Rich Presence client in Rust.</strong></p>
 
@@ -8,56 +8,52 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/platform-Windows-0f172a?style=flat-square" alt="Windows">
     <img src="https://img.shields.io/badge/built%20with-Rust-orange?style=flat-square" alt="Rust">
+    <img src="https://img.shields.io/badge/size-~1.8%20MB-22c55e?style=flat-square" alt="Binary Size">
   </p>
 </div>
 
 ---
 
-## Why FeatherRPC?
+## Features at a Glance
 
-Most Discord Rich Presence clients ship an entire Electron/Chromium runtime just to read what's playing. **FeatherRPC** is written in pure Rust using native Windows APIs — no webviews, no background bloat, and a single tiny executable.
+| Feature | What It Does |
+| :--- | :--- |
+| **Ultra-Light Core** | Pure Rust binary (~1.8 MB), ~3 MB RAM, zero Electron/Chromium bloat |
+| **Tray-Only UI** | Dark-mode native Windows tray menu with zero background windows |
+| **Plug & Play** | Download and run immediately with zero Discord Developer setup |
+| **Multi-Activity Friendly** | Skips Spotify and Crunchyroll so Discord's built-in connections & games show alongside FeatherRPC |
+| **Spotify-Level Cards** | Live synced progress bar, high-res album art, and platform badges |
+| **Privacy-First** | 1-click Privacy Mode, keyword filters, and 100% local execution |
+| **Bulletproof Config** | Auto-backups (`config.toml.bak`), safe fallback on errors, 1-click tray reset |
+| **GitHub Updater** | Checks `kuberbassi/FeatherRPC` releases directly from the tray |
 
-- **🪶 Ultra-Light:** ~2–4 MB binary, minimal RAM, near-zero CPU when idle.
-- **🎛️ Tray-Only Control:** Everything lives in the system tray right-click menu — no clutter.
-- **🧠 Smart Deferral:** Automatically steps aside for **Spotify** and **Crunchyroll** so Discord's built-in integrations are never overwritten.
-- **📺 Streaming & Music Ready:** Works out of the box with **YouTube Music**, **Netflix**, **Prime Video**, **JioHotstar**, and any Windows media session via GSMTC.
-- **🔒 Privacy-First:** 1-click **Privacy Mode**, keyword filtering (`incognito`, `inprivate`, etc.), and 100% local execution.
-- **🛡️ Bulletproof Config:** Auto-backups (`config.toml.bak`), graceful fallback on syntax errors, and 1-click **Reset to Defaults** from the tray.
-- **🔄 GitHub Auto-Updater:** Checks `kuberbassi/FeatherRPC` releases directly from the tray.
+---
+
+## How It Works (Architecture)
+
+```mermaid
+flowchart LR
+    A["Windows Media (GSMTC)<br/>YT Music, Netflix, Prime, Hotstar"] --> C["FeatherRPC Core (Rust)<br/>Privacy + Platform Filter"]
+    B["Optional Browser Extension<br/>127.0.0.1:46273"] -.->|Richer Metadata| C
+    C -->|iTunes Search API| D["Album Art Cache"]
+    C -->|Named Pipe IPC| E["Discord Desktop Client"]
+    F["Tray Menu & config.toml"] --> C
+```
 
 ---
 
 ## Quick Start
 
-1. Download the latest `feather-rpc.exe` from [Releases](https://github.com/kuberbassi/FeatherRPC/releases) (or build from source).
-2. Run `feather-rpc.exe` — it appears quietly in your Windows system tray.
-3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Config**, or **Check for Updates**.
+1. Download **`FeatherRPC-v1.0.0-Windows.zip`** (or standalone **`feather-rpc.exe`**) from [Releases](https://github.com/kuberbassi/FeatherRPC/releases).
+2. Run `feather-rpc.exe`. It sits quietly in your Windows system tray.
+3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Run on Startup**, **Config**, or **Check for Updates**.
 
----
+### Optional: Browser Companion Extension
+FeatherRPC works out of the box using Windows Media Controls. If you want **exact episode/season titles and poster art** on Netflix, Prime Video, JioHotstar, and YouTube Music, you can optionally load the included `extension/` folder:
 
-## Configuration (`config.toml`)
-
-FeatherRPC auto-generates `config.toml` on first launch (stored in `%APPDATA%\kuberbassi\FeatherRPC\config\config.toml`). You can edit it anytime via **Tray → Config → Open config.toml**.
-
-```toml
-[general]
-discord_app_id = "1300000000000000000"
-privacy_mode = false
-show_timestamps = true
-defer_apps = ["spotify", "crunchyroll"]
-
-[privacy]
-hide_keywords = ["incognito", "inprivate", "private", "password"]
-
-[platforms]
-youtube_music = true
-netflix = true
-prime_video = true
-jiohotstar = true
-other_media = true
-```
-
-> **Broke your config?** FeatherRPC never crashes — it falls back to safe defaults and lets you restore a clean file via **Tray → Config → Reset to Defaults**.
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer Mode**.
+3. Click **Load unpacked** and select the `extension` folder.
 
 ---
 
@@ -69,7 +65,7 @@ cd FeatherRPC
 cargo build --release
 ```
 
-The optimized binary will be at `target/release/feather-rpc.exe`.
+Output binary: `target/release/feather-rpc.exe`
 
 ---
 
