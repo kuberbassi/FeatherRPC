@@ -150,7 +150,36 @@ fn main() {
             };
 
             if let Some(comp) = companion_override {
-                if !snapshot.general.privacy_mode {
+                let platform_enabled = match comp.platform.as_str() {
+                    "YouTube Music" => snapshot.platforms.youtube_music,
+                    "Netflix" => snapshot.platforms.netflix,
+                    "Prime Video" => snapshot.platforms.prime_video,
+                    "JioHotstar" => snapshot.platforms.jiohotstar,
+                    _ => snapshot.platforms.other_media,
+                };
+                let combined_lower =
+                    format!("{} {}", comp.title.to_lowercase(), comp.subtitle.to_lowercase());
+                let keyword_hidden = snapshot
+                    .privacy
+                    .hide_keywords
+                    .iter()
+                    .any(|kw| !kw.is_empty() && combined_lower.contains(&kw.to_lowercase()));
+
+                if !snapshot.general.privacy_mode && platform_enabled && !keyword_hidden {
+                    let custom_id = match comp.platform.as_str() {
+                        "YouTube Music" => &snapshot.app_ids.youtube_music,
+                        "Netflix" => &snapshot.app_ids.netflix,
+                        "Prime Video" => &snapshot.app_ids.prime_video,
+                        "JioHotstar" => &snapshot.app_ids.jiohotstar,
+                        _ => "",
+                    };
+                    let target_app_id = if custom_id.is_empty() {
+                        snapshot.general.discord_app_id.clone()
+                    } else {
+                        custom_id.to_string()
+                    };
+                    ipc.set_app_id(target_app_id);
+
                     let activity_type = if matches!(
                         comp.platform.as_str(),
                         "Netflix" | "Prime Video" | "JioHotstar"
@@ -196,7 +225,12 @@ fn main() {
                         btn,
                     );
                     last_state = MediaState::Idle;
-                    std::thread::sleep(Duration::from_secs(2));
+                    std::thread::sleep(Duration::from_millis(500));
+                    continue;
+                } else {
+                    ipc.clear_activity();
+                    last_state = MediaState::Idle;
+                    std::thread::sleep(Duration::from_millis(500));
                     continue;
                 }
             }

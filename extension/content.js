@@ -49,6 +49,8 @@
     }
 
     if (!title) return;
+    title = title.slice(0, 128);
+    subtitle = (subtitle || platform).slice(0, 128);
 
     let shareUrl = location.href;
     if (platform === "YouTube Music") {

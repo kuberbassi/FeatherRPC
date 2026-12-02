@@ -46,12 +46,21 @@ pub fn start_server(shared: SharedCompanion) {
             }
 
             if let Some(body_idx) = req.find("\r\n\r\n") {
-                let body = req[body_idx + 4..].trim();
-                if let Ok(payload) = serde_json::from_str::<CompanionPayload>(body) {
-                    *shared.lock().unwrap() = Some(CompanionState {
-                        data: payload,
-                        updated_at: Instant::now(),
-                    });
+                if req.starts_with("POST /update ") {
+                    let body = req[body_idx + 4..].trim();
+                    if let Ok(mut payload) = serde_json::from_str::<CompanionPayload>(body) {
+                        // Security: only allow https:// URLs and cap lengths
+                        payload.url = payload
+                            .url
+                            .filter(|u| u.starts_with("https://") && u.len() <= 512);
+                        payload.artwork_url = payload
+                            .artwork_url
+                            .filter(|u| u.starts_with("https://") && u.len() <= 512);
+                        *shared.lock().unwrap() = Some(CompanionState {
+                            data: payload,
+                            updated_at: Instant::now(),
+                        });
+                    }
                 }
             }
 
