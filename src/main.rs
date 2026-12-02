@@ -52,7 +52,17 @@ fn load_tray_icon() -> Icon {
     Icon::from_rgba(img.into_raw(), w, h).expect("Failed to create tray icon")
 }
 
+fn kill_existing_instances() {
+    use std::os::windows::process::CommandExt;
+    let pid = std::process::id();
+    let _ = std::process::Command::new("taskkill")
+        .args(["/F", "/FI", &format!("PID ne {pid}"), "/IM", "feather-rpc.exe"])
+        .creation_flags(0x08000000)
+        .output();
+}
+
 fn main() {
+    kill_existing_instances();
     enable_dark_mode();
     let (initial_cfg, _warn) = load_or_init();
     let cfg = Arc::new(Mutex::new(initial_cfg));
@@ -205,7 +215,17 @@ fn main() {
                         (None, None)
                     };
                     let icon_url = artwork::platform_icon_url(&comp.platform);
-                    let large_img = comp.artwork_url.as_deref().unwrap_or(icon_url);
+                    let fallback_art = if comp.artwork_url.is_none() && activity_type == 2 {
+                        let artist_hint = comp.subtitle.split('•').next().unwrap_or(&comp.subtitle).trim();
+                        artwork::fetch_album_art(&comp.title, artist_hint)
+                    } else {
+                        None
+                    };
+                    let large_img = comp
+                        .artwork_url
+                        .as_deref()
+                        .or(fallback_art.as_deref())
+                        .unwrap_or(icon_url);
                     let btn_label = if activity_type == 3 {
                         format!("Watch on {}", comp.platform)
                     } else {

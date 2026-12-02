@@ -24,7 +24,8 @@
     if (platform === "YouTube Music") {
       title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim() || "";
       subtitle = document.querySelector("ytmusic-player-bar .byline")?.textContent?.trim() || "";
-      artworkUrl = document.querySelector("ytmusic-player-bar img.image")?.src || null;
+      const imgSrc = document.querySelector("ytmusic-player-bar img.image")?.src || "";
+      artworkUrl = imgSrc.startsWith("https://") ? imgSrc : null;
     } else if (platform === "Netflix") {
       title = document.querySelector("[data-uia='video-title']")?.textContent?.trim()
         || document.title.replace(" - Netflix", "").trim();
@@ -39,12 +40,13 @@
       subtitle = "Watching on JioHotstar";
     }
 
-    if (!title && navigator.mediaSession?.metadata) {
+    if (navigator.mediaSession?.metadata) {
       const m = navigator.mediaSession.metadata;
-      title = m.title || "";
-      subtitle = m.artist || m.album || "";
-      if (m.artwork?.length) {
-        artworkUrl = m.artwork[m.artwork.length - 1].src;
+      if (!title) title = m.title || "";
+      if (!subtitle) subtitle = m.artist || m.album || "";
+      if (!artworkUrl && m.artwork?.length) {
+        const best = m.artwork[m.artwork.length - 1].src || "";
+        if (best.startsWith("https://")) artworkUrl = best;
       }
     }
 
