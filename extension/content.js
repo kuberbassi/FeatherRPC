@@ -23,7 +23,12 @@
 
     if (platform === "YouTube Music") {
       title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim() || "";
-      subtitle = document.querySelector("ytmusic-player-bar .byline")?.textContent?.trim() || "";
+      const rawByline = document.querySelector("ytmusic-player-bar .byline")?.textContent?.trim() || "";
+      const parts = rawByline.split("•").map((s) => s.trim()).filter(Boolean);
+      subtitle =
+        parts.length >= 2 && parts[1].toLowerCase() !== title.toLowerCase()
+          ? `${parts[0]} • ${parts[1]}`
+          : parts[0] || rawByline;
       const imgSrc = document.querySelector("ytmusic-player-bar img.image, ytmusic-player-bar #thumbnail img")?.src || "";
       artworkUrl = imgSrc.startsWith("https://") ? imgSrc : null;
     } else if (platform === "Netflix") {
