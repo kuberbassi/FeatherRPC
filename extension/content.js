@@ -58,7 +58,11 @@
     if (platform === "YouTube Music") {
       try {
         const u = new URL(location.href);
-        if (u.searchParams.has("v")) {
+        const vid = u.searchParams.get("v");
+        if (vid) {
+          if (!artworkUrl) {
+            artworkUrl = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+          }
           if (positionSecs && positionSecs > 0) {
             u.searchParams.set("t", String(positionSecs));
           }
