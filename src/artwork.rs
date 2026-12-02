@@ -15,7 +15,25 @@ struct ItunesTrack {
     artwork_url100: Option<String>,
 }
 
-/// Fetches high-res album artwork URL from iTunes Search API (cached per track).
+#[derive(Deserialize)]
+struct DeezerResponse {
+    data: Vec<DeezerTrack>,
+}
+
+#[derive(Deserialize)]
+struct DeezerTrack {
+    album: Option<DeezerAlbum>,
+}
+
+#[derive(Deserialize)]
+struct DeezerAlbum {
+    cover_big: Option<String>,
+}
+
+pub const FALLBACK_COVER_URL: &str =
+    "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/logo.png";
+
+/// Fetches high-res album artwork URL from iTunes, falling back to Deezer (cached per track).
 pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
     let key = format!("{title}||{artist}");
     {
@@ -38,8 +56,8 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '+' })
         .collect();
 
-    let url = format!("https://itunes.apple.com/search?term={encoded}&entity=song&limit=1");
-    let art = ureq::get(&url)
+    let itunes_url = format!("https://itunes.apple.com/search?term={encoded}&entity=song&limit=1");
+    let mut art = ureq::get(&itunes_url)
         .set("User-Agent", "FeatherRPC")
         .call()
         .ok()
@@ -47,6 +65,18 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
         .and_then(|res| res.results.into_iter().next())
         .and_then(|t| t.artwork_url100)
         .map(|u| u.replace("100x100bb", "600x600bb"));
+
+    if art.is_none() {
+        let deezer_url = format!("https://api.deezer.com/search?q={encoded}&limit=1");
+        art = ureq::get(&deezer_url)
+            .set("User-Agent", "FeatherRPC")
+            .call()
+            .ok()
+            .and_then(|r| r.into_json::<DeezerResponse>().ok())
+            .and_then(|res| res.data.into_iter().next())
+            .and_then(|t| t.album)
+            .and_then(|a| a.cover_big);
+    }
 
     let mut guard = CACHE.lock().unwrap();
     let map = guard.get_or_insert_with(HashMap::new);

@@ -225,7 +225,7 @@ fn main() {
                         .artwork_url
                         .as_deref()
                         .or(fallback_art.as_deref())
-                        .unwrap_or(icon_url);
+                        .unwrap_or(artwork::FALLBACK_COVER_URL);
                     let btn_label = if activity_type == 3 {
                         format!("Watch on {}", comp.platform)
                     } else {
@@ -309,7 +309,7 @@ fn main() {
                         None
                     };
                     let icon_url = artwork::platform_icon_url(platform);
-                    let large_img = art_url.as_deref().unwrap_or(icon_url);
+                    let large_img = art_url.as_deref().unwrap_or(artwork::FALLBACK_COVER_URL);
                     let search_url = if *activity_type == 2 {
                         let q: String = format!("{artist} {title}")
                             .chars()

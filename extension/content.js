@@ -24,7 +24,7 @@
     if (platform === "YouTube Music") {
       title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim() || "";
       subtitle = document.querySelector("ytmusic-player-bar .byline")?.textContent?.trim() || "";
-      const imgSrc = document.querySelector("ytmusic-player-bar img.image")?.src || "";
+      const imgSrc = document.querySelector("ytmusic-player-bar img.image, ytmusic-player-bar #thumbnail img")?.src || "";
       artworkUrl = imgSrc.startsWith("https://") ? imgSrc : null;
     } else if (platform === "Netflix") {
       title = document.querySelector("[data-uia='video-title']")?.textContent?.trim()
