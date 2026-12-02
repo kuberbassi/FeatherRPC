@@ -54,20 +54,10 @@
     title = title.slice(0, 128);
     subtitle = (subtitle || platform).slice(0, 128);
 
-    let shareUrl = location.href;
-    if (platform === "YouTube Music") {
+    if (platform === "YouTube Music" && !artworkUrl) {
       try {
-        const u = new URL(location.href);
-        const vid = u.searchParams.get("v");
-        if (vid) {
-          if (!artworkUrl) {
-            artworkUrl = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
-          }
-          if (positionSecs && positionSecs > 0) {
-            u.searchParams.set("t", String(positionSecs));
-          }
-          shareUrl = u.toString();
-        }
+        const vid = new URL(location.href).searchParams.get("v");
+        if (vid) artworkUrl = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
       } catch (_) {}
     }
 
@@ -79,7 +69,6 @@
         title,
         subtitle,
         artwork_url: artworkUrl,
-        url: shareUrl,
         is_playing: isPlaying,
         position_secs: positionSecs,
         duration_secs: durationSecs

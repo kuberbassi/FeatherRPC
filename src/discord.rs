@@ -73,7 +73,6 @@ impl DiscordIpc {
         small_text: Option<&str>,
         start_ts: Option<u64>,
         end_ts: Option<u64>,
-        button: Option<(&str, &str)>,
     ) {
         if !self.connect() {
             return;
@@ -114,13 +113,6 @@ impl DiscordIpc {
                 ts.insert("end".to_string(), json!(end));
             }
             activity["timestamps"] = Value::Object(ts);
-        }
-
-        if let Some((label, url)) = button {
-            activity["buttons"] = json!([{
-                "label": label,
-                "url": url
-            }]);
         }
 
         let payload = json!({

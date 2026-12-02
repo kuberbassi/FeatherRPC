@@ -10,7 +10,6 @@ pub struct CompanionPayload {
     pub title: String,
     pub subtitle: String,
     pub artwork_url: Option<String>,
-    pub url: Option<String>,
     pub is_playing: bool,
     pub position_secs: Option<u64>,
     pub duration_secs: Option<u64>,
@@ -50,9 +49,6 @@ pub fn start_server(shared: SharedCompanion) {
                     let body = req[body_idx + 4..].trim();
                     if let Ok(mut payload) = serde_json::from_str::<CompanionPayload>(body) {
                         // Security: only allow https:// URLs and cap lengths
-                        payload.url = payload
-                            .url
-                            .filter(|u| u.starts_with("https://") && u.len() <= 512);
                         payload.artwork_url = payload
                             .artwork_url
                             .filter(|u| u.starts_with("https://") && u.len() <= 512);

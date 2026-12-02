@@ -226,12 +226,6 @@ fn main() {
                         .as_deref()
                         .or(fallback_art.as_deref())
                         .unwrap_or(artwork::FALLBACK_COVER_URL);
-                    let btn_label = if activity_type == 3 {
-                        format!("Watch on {}", comp.platform)
-                    } else {
-                        "Listen Along".to_string()
-                    };
-                    let btn = comp.url.as_deref().map(|u| (btn_label.as_str(), u));
                     ipc.set_activity(
                         &comp.title,
                         &comp.subtitle,
@@ -242,7 +236,6 @@ fn main() {
                         Some(&comp.platform),
                         start_ts,
                         end_ts,
-                        btn,
                     );
                     last_state = MediaState::Idle;
                     std::thread::sleep(Duration::from_millis(500));
@@ -310,16 +303,6 @@ fn main() {
                     };
                     let icon_url = artwork::platform_icon_url(platform);
                     let large_img = art_url.as_deref().unwrap_or(artwork::FALLBACK_COVER_URL);
-                    let search_url = if *activity_type == 2 {
-                        let q: String = format!("{artist} {title}")
-                            .chars()
-                            .map(|c| if c.is_ascii_alphanumeric() { c } else { '+' })
-                            .collect();
-                        Some(format!("https://music.youtube.com/search?q={q}"))
-                    } else {
-                        None
-                    };
-                    let btn = search_url.as_deref().map(|u| ("Listen on YT Music", u));
                     ipc.set_activity(
                         details,
                         state,
@@ -330,7 +313,6 @@ fn main() {
                         Some(platform),
                         start_ts,
                         end_ts,
-                        btn,
                     );
                 }
                 MediaState::Hidden(_) | MediaState::Idle => {

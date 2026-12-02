@@ -78,6 +78,26 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
             .and_then(|a| a.cover_big);
     }
 
+    if art.is_none() {
+        let yt_url = format!("https://www.youtube.com/results?search_query={encoded}");
+        if let Ok(resp) = ureq::get(&yt_url)
+            .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+            .call()
+        {
+            if let Ok(html) = resp.into_string() {
+                if let Some(idx) = html.find("\"videoId\":\"") {
+                    let rest = &html[idx + 11..];
+                    if let Some(end) = rest.find('"') {
+                        let vid = &rest[..end];
+                        if vid.len() == 11 {
+                            art = Some(format!("https://i.ytimg.com/vi/{vid}/hqdefault.jpg"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     let mut guard = CACHE.lock().unwrap();
     let map = guard.get_or_insert_with(HashMap::new);
     if map.len() > 200 {
