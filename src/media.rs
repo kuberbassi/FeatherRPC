@@ -8,8 +8,11 @@ use windows::Media::Control::{
 pub enum MediaState {
     Playing {
         platform: &'static str,
+        title: String,
+        artist: String,
         details: String,
         state: String,
+        activity_type: u8,
     },
     Deferred(String),
     Hidden(&'static str),
@@ -115,7 +118,7 @@ pub fn poll_media(cfg: &Config) -> MediaState {
     let details = if title.is_empty() {
         platform_label.to_string()
     } else {
-        title
+        title.clone()
     };
 
     let state = if artist.is_empty() {
@@ -124,9 +127,17 @@ pub fn poll_media(cfg: &Config) -> MediaState {
         format!("{artist} • {platform_label}")
     };
 
+    let activity_type = match platform_key {
+        "netflix" | "prime_video" | "jiohotstar" => 3, // Watching
+        _ => 2,                                        // Listening
+    };
+
     MediaState::Playing {
         platform: platform_label,
+        title,
+        artist,
         details,
         state,
+        activity_type,
     }
 }

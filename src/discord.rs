@@ -62,7 +62,17 @@ impl DiscordIpc {
         serde_json::from_slice(&buf).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
     }
 
-    pub fn set_activity(&mut self, details: &str, state: &str, start_ts: Option<u64>) {
+    pub fn set_activity(
+        &mut self,
+        details: &str,
+        state: &str,
+        activity_type: u8,
+        large_image: Option<&str>,
+        large_text: Option<&str>,
+        small_image: Option<&str>,
+        small_text: Option<&str>,
+        start_ts: Option<u64>,
+    ) {
         if !self.connect() {
             return;
         }
@@ -75,8 +85,25 @@ impl DiscordIpc {
         let mut activity = json!({
             "details": details,
             "state": state,
-            "type": 2 // Listening
+            "type": activity_type
         });
+
+        let mut assets = serde_json::Map::new();
+        if let Some(img) = large_image {
+            assets.insert("large_image".to_string(), json!(img));
+        }
+        if let Some(txt) = large_text {
+            assets.insert("large_text".to_string(), json!(txt));
+        }
+        if let Some(img) = small_image {
+            assets.insert("small_image".to_string(), json!(img));
+        }
+        if let Some(txt) = small_text {
+            assets.insert("small_text".to_string(), json!(txt));
+        }
+        if !assets.is_empty() {
+            activity["assets"] = Value::Object(assets);
+        }
 
         if let Some(ts) = start_ts {
             activity["timestamps"] = json!({ "start": ts });

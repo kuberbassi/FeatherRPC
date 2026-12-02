@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 
+mod artwork;
 mod config;
 mod discord;
 mod media;
@@ -125,7 +126,14 @@ fn main() {
 
             let current = poll_media(&snapshot);
             match &current {
-                MediaState::Playing { details, state, .. } => {
+                MediaState::Playing {
+                    platform,
+                    title,
+                    artist,
+                    details,
+                    state,
+                    activity_type,
+                } => {
                     if current != last_state {
                         track_start_ts = if snapshot.general.show_timestamps {
                             SystemTime::now()
@@ -136,7 +144,23 @@ fn main() {
                             None
                         };
                     }
-                    ipc.set_activity(details, state, track_start_ts);
+                    let art_url = if *activity_type == 2 {
+                        artwork::fetch_album_art(title, artist)
+                    } else {
+                        None
+                    };
+                    let icon_url = artwork::platform_icon_url(platform);
+                    let large_img = art_url.as_deref().unwrap_or(icon_url);
+                    ipc.set_activity(
+                        details,
+                        state,
+                        *activity_type,
+                        Some(large_img),
+                        Some(platform),
+                        Some(icon_url),
+                        Some(platform),
+                        track_start_ts,
+                    );
                 }
                 MediaState::Deferred(_) | MediaState::Hidden(_) | MediaState::Idle => {
                     if matches!(last_state, MediaState::Playing { .. }) {
