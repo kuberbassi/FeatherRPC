@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "FeatherRPC Companion",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Sends exact track, episode, and poster art from YouTube Music, Netflix, Prime Video, and JioHotstar to FeatherRPC.",
+  "icons": {
+    "128": "icon.png"
+  },
   "permissions": [],
   "host_permissions": [
     "http://127.0.0.1:46273/*"
