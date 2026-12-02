@@ -1,3 +1,4 @@
+use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -6,38 +7,128 @@ static CACHE: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
 pub const FALLBACK_COVER_URL: &str =
     "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/logo.png";
 
-fn extract_video_id(html: &str) -> Option<String> {
-    let mut search_from = 0;
-    while let Some(idx) = html[search_from..].find("\"videoId\":\"") {
-        let start = search_from + idx + 11;
-        let rest = &html[start..];
-        if let Some(end) = rest.find('"') {
-            let vid = &rest[..end];
-            if vid.len() == 11
-                && vid
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-            {
-                return Some(vid.to_string());
+fn upgrade_thumbnail(url: &str) -> String {
+    if url.contains("googleusercontent.com") {
+        // Upgrade small square thumbnails (=w60-h60-..., =w120-h120-...) to crisp 544x544 square
+        if let Some(pos) = url.find("=w") {
+            let prefix = &url[..pos];
+            return format!("{prefix}=w544-h544-l90-rj");
+        }
+        return url.to_string();
+    }
+    if url.contains("i.ytimg.com/vi/") {
+        if let Some(start) = url.find("/vi/") {
+            let rest = &url[start + 4..];
+            if let Some(vid) = rest.split('/').next() {
+                if vid.len() == 11 {
+                    let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
+                    if ureq::head(&maxres).call().is_ok() {
+                        return maxres;
+                    }
+                    return format!("https://i.ytimg.com/vi/{vid}/mqdefault.jpg");
+                }
             }
-            search_from = start + end;
-        } else {
-            break;
         }
     }
+    url.to_string()
+}
+
+fn best_thumb_from_array(thumbs: &Value) -> Option<String> {
+    let arr = thumbs.as_array()?;
+    arr.last()
+        .and_then(|t| t.get("url"))
+        .and_then(|u| u.as_str())
+        .map(upgrade_thumbnail)
+}
+
+fn search_yt_music(query: &str) -> Option<String> {
+    let body = json!({
+        "context": {
+            "client": {
+                "clientName": "WEB_REMIX",
+                "clientVersion": "1.20240101.01.00"
+            }
+        },
+        "query": query
+    });
+
+    let resp = ureq::post("https://music.youtube.com/youtubei/v1/search")
+        .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        .set("Content-Type", "application/json")
+        .send_json(body)
+        .ok()?;
+
+    let root: Value = resp.into_json().ok()?;
+    let sections = root
+        .pointer("/contents/tabbedSearchResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents")?
+        .as_array()?;
+
+    // 1. Prefer Top Result card (musicCardShelfRenderer)
+    for sec in sections {
+        if let Some(card) = sec.get("musicCardShelfRenderer") {
+            if let Some(thumbs) = card.pointer("/thumbnail/musicThumbnailRenderer/thumbnail/thumbnails") {
+                if let Some(url) = best_thumb_from_array(thumbs) {
+                    return Some(url);
+                }
+            }
+        }
+    }
+
+    // 2. Fallback to first Song/Video result in musicShelfRenderer
+    for sec in sections {
+        if let Some(items) = sec.pointer("/musicShelfRenderer/contents").and_then(|v| v.as_array()) {
+            for item in items {
+                if let Some(thumbs) = item.pointer("/musicResponsiveListItemRenderer/thumbnail/musicThumbnailRenderer/thumbnail/thumbnails") {
+                    if let Some(url) = best_thumb_from_array(thumbs) {
+                        return Some(url);
+                    }
+                }
+            }
+        }
+    }
+
     None
 }
 
-fn search_youtube(url: &str) -> Option<String> {
-    let resp = ureq::get(url)
-        .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-        .set("Accept-Language", "en-US,en;q=0.9")
-        .call()
-        .ok()?;
-    let html = resp.into_string().ok()?;
-    let vid = extract_video_id(&html)?;
+fn find_first_video_id(val: &Value) -> Option<String> {
+    match val {
+        Value::Object(map) => {
+            if let Some(vid) = map.get("videoRenderer").and_then(|v| v.get("videoId")).and_then(|v| v.as_str()) {
+                if vid.len() == 11 {
+                    return Some(vid.to_string());
+                }
+            }
+            for v in map.values() {
+                if let Some(found) = find_first_video_id(v) {
+                    return Some(found);
+                }
+            }
+            None
+        }
+        Value::Array(arr) => arr.iter().find_map(find_first_video_id),
+        _ => None,
+    }
+}
 
-    // maxresdefault.jpg (1280x720) and mqdefault.jpg (320x180) are 16:9 with zero black letterbox bars
+fn search_youtube_web(query: &str) -> Option<String> {
+    let body = json!({
+        "context": {
+            "client": {
+                "clientName": "WEB",
+                "clientVersion": "2.20240101.00.00"
+            }
+        },
+        "query": query
+    });
+
+    let resp = ureq::post("https://www.youtube.com/youtubei/v1/search")
+        .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        .set("Content-Type", "application/json")
+        .send_json(body)
+        .ok()?;
+
+    let root: Value = resp.into_json().ok()?;
+    let vid = find_first_video_id(&root)?;
     let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
     if ureq::head(&maxres).call().is_ok() {
         Some(maxres)
@@ -46,7 +137,7 @@ fn search_youtube(url: &str) -> Option<String> {
     }
 }
 
-/// Fetches cover art using YouTube Music first, then YouTube (cached per track).
+/// Fetches cover art using YouTube Music API first, then YouTube API (cached per track).
 pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
     let key = format!("{title}||{artist}");
     {
@@ -64,15 +155,7 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
         format!("{artist} {title}")
     };
 
-    let encoded: String = query
-        .chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '+' })
-        .collect();
-
-    // 1. Try YouTube Music first, then regular YouTube
-    let ytm_url = format!("https://music.youtube.com/search?q={encoded}");
-    let yt_url = format!("https://www.youtube.com/results?search_query={encoded}");
-    let art = search_youtube(&ytm_url).or_else(|| search_youtube(&yt_url));
+    let art = search_yt_music(&query).or_else(|| search_youtube_web(&query));
 
     let mut guard = CACHE.lock().unwrap();
     let map = guard.get_or_insert_with(HashMap::new);
@@ -90,5 +173,18 @@ pub fn platform_icon_url(platform: &str) -> &'static str {
         "Prime Video" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/prime_video.png",
         "JioHotstar" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/jiohotstar.png",
         _ => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/icon.png",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_yt_music_cover_lookup() {
+        let art = fetch_album_art("She Doesn’t Mind x Danza Kuduro", "Swagy Daggy and Dray Nova");
+        assert!(art.is_some(), "Expected artwork URL, got None");
+        let url = art.unwrap();
+        assert!(url.starts_with("https://"), "Unexpected URL: {url}");
     }
 }
