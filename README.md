@@ -35,7 +35,7 @@
 flowchart LR
     A["Windows Media (GSMTC)<br/>YT Music, Netflix, Prime, Hotstar"] --> C["FeatherRPC Core (Rust)<br/>Privacy + Platform Filter"]
     B["Optional Browser Extension<br/>127.0.0.1:46273"] -.->|Richer Metadata| C
-    C -->|iTunes Search API| D["Album Art Cache"]
+    C -->|YouTube Music / YouTube| D["Cover Art Cache"]
     C -->|Named Pipe IPC| E["Discord Desktop Client"]
     F["Tray Menu & config.toml"] --> C
 ```
