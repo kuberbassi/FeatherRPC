@@ -57,8 +57,11 @@
     if (platform === "YouTube Music" && !artworkUrl) {
       try {
         const vid = new URL(location.href).searchParams.get("v");
-        if (vid) artworkUrl = `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+        if (vid) artworkUrl = `https://i.ytimg.com/vi/${vid}/mqdefault.jpg`;
       } catch (_) {}
+    }
+    if (artworkUrl && artworkUrl.includes("i.ytimg.com") && artworkUrl.includes("hqdefault.jpg")) {
+      artworkUrl = artworkUrl.replace("hqdefault.jpg", "mqdefault.jpg");
     }
 
     fetch(ENDPOINT, {

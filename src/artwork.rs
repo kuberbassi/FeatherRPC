@@ -36,7 +36,14 @@ fn search_youtube(url: &str) -> Option<String> {
         .ok()?;
     let html = resp.into_string().ok()?;
     let vid = extract_video_id(&html)?;
-    Some(format!("https://i.ytimg.com/vi/{vid}/hqdefault.jpg"))
+
+    // maxresdefault.jpg (1280x720) and mqdefault.jpg (320x180) are 16:9 with zero black letterbox bars
+    let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
+    if ureq::head(&maxres).call().is_ok() {
+        Some(maxres)
+    } else {
+        Some(format!("https://i.ytimg.com/vi/{vid}/mqdefault.jpg"))
+    }
 }
 
 /// Fetches cover art using YouTube Music first, then YouTube (cached per track).
