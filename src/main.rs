@@ -1,0 +1,235 @@
+#![windows_subsystem = "windows"]
+
+mod config;
+mod discord;
+mod media;
+mod updater;
+
+use config::{load_or_init, reset_to_defaults, save, Config};
+use discord::DiscordIpc;
+use media::{poll_media, MediaState};
+use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tray_icon::{Icon, TrayIconBuilder};
+use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT,
+};
+
+const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
+
+fn load_tray_icon() -> Icon {
+    let bytes = include_bytes!("../assets/icon.png");
+    let img = image::load_from_memory(bytes)
+        .expect("Failed to decode embedded icon.png")
+        .into_rgba8();
+    let (w, h) = img.dimensions();
+    Icon::from_rgba(img.into_raw(), w, h).expect("Failed to create tray icon")
+}
+
+fn main() {
+    let (initial_cfg, _warn) = load_or_init();
+    let cfg = Arc::new(Mutex::new(initial_cfg));
+
+    // Build tray menu
+    let menu = Menu::new();
+    let status_item = MenuItem::new(format!("FeatherRPC v{CURRENT_VERSION}"), false, None);
+
+    let (privacy_checked, ts_checked, ytm, nf, pv, jh, om) = {
+        let c = cfg.lock().unwrap();
+        (
+            c.general.privacy_mode,
+            c.general.show_timestamps,
+            c.platforms.youtube_music,
+            c.platforms.netflix,
+            c.platforms.prime_video,
+            c.platforms.jiohotstar,
+            c.platforms.other_media,
+        )
+    };
+
+    let privacy_item = CheckMenuItem::new("Privacy Mode", true, privacy_checked, None);
+    let timestamps_item = CheckMenuItem::new("Show Timestamps", true, ts_checked, None);
+
+    let platforms_menu = Submenu::new("Platforms", true);
+    let ytm_item = CheckMenuItem::new("YouTube Music", true, ytm, None);
+    let nf_item = CheckMenuItem::new("Netflix", true, nf, None);
+    let pv_item = CheckMenuItem::new("Prime Video", true, pv, None);
+    let jh_item = CheckMenuItem::new("JioHotstar", true, jh, None);
+    let om_item = CheckMenuItem::new("Other Media", true, om, None);
+    let _ = platforms_menu.append_items(&[&ytm_item, &nf_item, &pv_item, &jh_item, &om_item]);
+
+    let config_menu = Submenu::new("Config", true);
+    let open_cfg_item = MenuItem::new("Open config.toml", true, None);
+    let reload_cfg_item = MenuItem::new("Reload Config", true, None);
+    let reset_cfg_item = MenuItem::new("Reset to Defaults", true, None);
+    let _ = config_menu.append_items(&[&open_cfg_item, &reload_cfg_item, &reset_cfg_item]);
+
+    let update_item = MenuItem::new("Check for Updates", true, None);
+    let github_item = MenuItem::new("GitHub / Support", true, None);
+    let quit_item = MenuItem::new("Quit", true, None);
+
+    let _ = menu.append_items(&[
+        &status_item,
+        &PredefinedMenuItem::separator(),
+        &privacy_item,
+        &timestamps_item,
+        &platforms_menu,
+        &config_menu,
+        &PredefinedMenuItem::separator(),
+        &update_item,
+        &github_item,
+        &PredefinedMenuItem::separator(),
+        &quit_item,
+    ]);
+
+    let _tray_icon = TrayIconBuilder::new()
+        .with_menu(Box::new(menu))
+        .with_tooltip("FeatherRPC — Lightweight Discord Rich Presence")
+        .with_icon(load_tray_icon())
+        .build()
+        .expect("Failed to create tray icon");
+
+    // Background media + Discord RPC loop
+    let bg_cfg = Arc::clone(&cfg);
+    std::thread::spawn(move || {
+        let app_id = bg_cfg.lock().unwrap().general.discord_app_id.clone();
+        let mut ipc = DiscordIpc::new(app_id);
+        let mut last_state = MediaState::Idle;
+        let mut track_start_ts: Option<u64> = None;
+
+        loop {
+            let snapshot: Config = bg_cfg.lock().unwrap().clone();
+            ipc.set_app_id(snapshot.general.discord_app_id.clone());
+
+            let current = poll_media(&snapshot);
+            match &current {
+                MediaState::Playing { details, state, .. } => {
+                    if current != last_state {
+                        track_start_ts = if snapshot.general.show_timestamps {
+                            SystemTime::now()
+                                .duration_since(UNIX_EPOCH)
+                                .ok()
+                                .map(|d| d.as_secs())
+                        } else {
+                            None
+                        };
+                    }
+                    ipc.set_activity(details, state, track_start_ts);
+                }
+                MediaState::Deferred(_) | MediaState::Hidden(_) | MediaState::Idle => {
+                    if matches!(last_state, MediaState::Playing { .. }) {
+                        ipc.clear_activity();
+                        track_start_ts = None;
+                    }
+                }
+            }
+            last_state = current;
+            std::thread::sleep(Duration::from_secs(2));
+        }
+    });
+
+    // Startup update check
+    let (update_tx, update_rx) = mpsc::channel::<String>();
+    let startup_repo = {
+        let c = cfg.lock().unwrap();
+        if c.updater.check_on_startup {
+            Some(c.updater.repo.clone())
+        } else {
+            None
+        }
+    };
+    if let Some(repo) = startup_repo {
+        std::thread::spawn(move || {
+            if let UpdateStatus::Available { version, .. } = check_for_updates(&repo) {
+                let _ = update_tx.send(version);
+            }
+        });
+    }
+
+    // Main Win32 + tray menu event loop
+    let rx = MenuEvent::receiver();
+    unsafe {
+        let mut msg = MSG::default();
+        loop {
+            while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                if msg.message == WM_QUIT {
+                    return;
+                }
+                let _ = TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+
+            if let Ok(version) = update_rx.try_recv() {
+                update_item.set_text(format!("Update Available (v{version})"));
+            }
+
+            while let Ok(event) = rx.try_recv() {
+                let id = event.id;
+                if id == quit_item.id() {
+                    return;
+                } else if id == github_item.id() {
+                    let _ = open::that(REPO_URL);
+                } else if id == open_cfg_item.id() {
+                    let _ = open::that(config::config_path());
+                } else if id == reload_cfg_item.id() {
+                    let (new_cfg, _) = load_or_init();
+                    privacy_item.set_checked(new_cfg.general.privacy_mode);
+                    timestamps_item.set_checked(new_cfg.general.show_timestamps);
+                    ytm_item.set_checked(new_cfg.platforms.youtube_music);
+                    nf_item.set_checked(new_cfg.platforms.netflix);
+                    pv_item.set_checked(new_cfg.platforms.prime_video);
+                    jh_item.set_checked(new_cfg.platforms.jiohotstar);
+                    om_item.set_checked(new_cfg.platforms.other_media);
+                    *cfg.lock().unwrap() = new_cfg;
+                } else if id == reset_cfg_item.id() {
+                    if let Ok(new_cfg) = reset_to_defaults() {
+                        privacy_item.set_checked(new_cfg.general.privacy_mode);
+                        timestamps_item.set_checked(new_cfg.general.show_timestamps);
+                        ytm_item.set_checked(new_cfg.platforms.youtube_music);
+                        nf_item.set_checked(new_cfg.platforms.netflix);
+                        pv_item.set_checked(new_cfg.platforms.prime_video);
+                        jh_item.set_checked(new_cfg.platforms.jiohotstar);
+                        om_item.set_checked(new_cfg.platforms.other_media);
+                        *cfg.lock().unwrap() = new_cfg;
+                    }
+                } else if id == update_item.id() {
+                    let repo = cfg.lock().unwrap().updater.repo.clone();
+                    match check_for_updates(&repo) {
+                        UpdateStatus::Available { url, version } => {
+                            update_item.set_text(format!("Update Available (v{version})"));
+                            let _ = open::that(url);
+                        }
+                        UpdateStatus::UpToDate => {
+                            update_item.set_text("Up to Date");
+                        }
+                        UpdateStatus::Error(_) => {
+                            update_item.set_text("Update Check Failed");
+                        }
+                    }
+                } else {
+                    let mut c = cfg.lock().unwrap();
+                    if id == privacy_item.id() {
+                        c.general.privacy_mode = privacy_item.is_checked();
+                    } else if id == timestamps_item.id() {
+                        c.general.show_timestamps = timestamps_item.is_checked();
+                    } else if id == ytm_item.id() {
+                        c.platforms.youtube_music = ytm_item.is_checked();
+                    } else if id == nf_item.id() {
+                        c.platforms.netflix = nf_item.is_checked();
+                    } else if id == pv_item.id() {
+                        c.platforms.prime_video = pv_item.is_checked();
+                    } else if id == jh_item.id() {
+                        c.platforms.jiohotstar = jh_item.is_checked();
+                    } else if id == om_item.id() {
+                        c.platforms.other_media = om_item.is_checked();
+                    }
+                    let _ = save(&c);
+                }
+            }
+
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}

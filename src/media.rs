@@ -1,0 +1,127 @@
+use crate::config::Config;
+use windows::Media::Control::{
+    GlobalSystemMediaTransportControlsSessionManager,
+    GlobalSystemMediaTransportControlsSessionPlaybackStatus,
+};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MediaState {
+    Playing {
+        platform: &'static str,
+        details: String,
+        state: String,
+    },
+    Deferred(String),
+    Hidden(&'static str),
+    Idle,
+}
+
+fn detect_platform(app_id: &str, title: &str, artist: &str) -> (&'static str, &'static str) {
+    let app = app_id.to_lowercase();
+    let combined = format!("{app} {} {}", title.to_lowercase(), artist.to_lowercase());
+
+    if combined.contains("youtube music") || combined.contains("music.youtube") {
+        ("youtube_music", "YouTube Music")
+    } else if combined.contains("netflix") {
+        ("netflix", "Netflix")
+    } else if combined.contains("prime video") || combined.contains("primevideo") || combined.contains("amazon") {
+        ("prime_video", "Prime Video")
+    } else if combined.contains("jiohotstar") || combined.contains("hotstar") {
+        ("jiohotstar", "JioHotstar")
+    } else {
+        ("other_media", "Media")
+    }
+}
+
+fn is_platform_enabled(cfg: &Config, key: &str) -> bool {
+    match key {
+        "youtube_music" => cfg.platforms.youtube_music,
+        "netflix" => cfg.platforms.netflix,
+        "prime_video" => cfg.platforms.prime_video,
+        "jiohotstar" => cfg.platforms.jiohotstar,
+        _ => cfg.platforms.other_media,
+    }
+}
+
+pub fn poll_media(cfg: &Config) -> MediaState {
+    if cfg.general.privacy_mode {
+        return MediaState::Hidden("Privacy Mode");
+    }
+
+    let Ok(op) = GlobalSystemMediaTransportControlsSessionManager::RequestAsync() else {
+        return MediaState::Idle;
+    };
+    let Ok(manager) = op.get() else {
+        return MediaState::Idle;
+    };
+    let Ok(session) = manager.GetCurrentSession() else {
+        return MediaState::Idle;
+    };
+
+    let Ok(playback) = session.GetPlaybackInfo() else {
+        return MediaState::Idle;
+    };
+    let Ok(status) = playback.PlaybackStatus() else {
+        return MediaState::Idle;
+    };
+
+    if status != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
+        return MediaState::Idle;
+    }
+
+    let app_id = session
+        .SourceAppUserModelId()
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let app_lower = app_id.to_lowercase();
+
+    for deferred in &cfg.general.defer_apps {
+        if !deferred.is_empty() && app_lower.contains(&deferred.to_lowercase()) {
+            return MediaState::Deferred(deferred.clone());
+        }
+    }
+
+    let Ok(props_op) = session.TryGetMediaPropertiesAsync() else {
+        return MediaState::Idle;
+    };
+    let Ok(props) = props_op.get() else {
+        return MediaState::Idle;
+    };
+
+    let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
+    let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
+
+    if title.is_empty() && artist.is_empty() {
+        return MediaState::Idle;
+    }
+
+    let check_text = format!("{} {}", title.to_lowercase(), artist.to_lowercase());
+    for kw in &cfg.privacy.hide_keywords {
+        if !kw.is_empty() && check_text.contains(&kw.to_lowercase()) {
+            return MediaState::Hidden("Keyword Filter");
+        }
+    }
+
+    let (platform_key, platform_label) = detect_platform(&app_id, &title, &artist);
+    if !is_platform_enabled(cfg, platform_key) {
+        return MediaState::Hidden("Platform Disabled");
+    }
+
+    let details = if title.is_empty() {
+        platform_label.to_string()
+    } else {
+        title
+    };
+
+    let state = if artist.is_empty() {
+        format!("on {platform_label}")
+    } else {
+        format!("{artist} • {platform_label}")
+    };
+
+    MediaState::Playing {
+        platform: platform_label,
+        details,
+        state,
+    }
+}

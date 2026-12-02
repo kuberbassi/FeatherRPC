@@ -1,0 +1,125 @@
+use serde_json::{json, Value};
+use std::fs::{File, OpenOptions};
+use std::io::{Read, Write};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub struct DiscordIpc {
+    app_id: String,
+    pipe: Option<File>,
+}
+
+impl DiscordIpc {
+    pub fn new(app_id: String) -> Self {
+        Self { app_id, pipe: None }
+    }
+
+    pub fn set_app_id(&mut self, app_id: String) {
+        if self.app_id != app_id {
+            self.app_id = app_id;
+            self.pipe = None;
+        }
+    }
+
+    fn connect(&mut self) -> bool {
+        if self.pipe.is_some() {
+            return true;
+        }
+        for i in 0..10 {
+            let path = format!(r"\\.\pipe\discord-ipc-{i}");
+            if let Ok(mut file) = OpenOptions::new().read(true).write(true).open(&path) {
+                let handshake = json!({
+                    "v": 1,
+                    "client_id": self.app_id
+                });
+                if Self::send_frame(&mut file, 0, &handshake).is_ok()
+                    && Self::read_frame(&mut file).is_ok()
+                {
+                    self.pipe = Some(file);
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn send_frame(file: &mut File, op: u32, payload: &Value) -> std::io::Result<()> {
+        let data = serde_json::to_vec(payload)?;
+        let len = data.len() as u32;
+        let mut header = [0u8; 8];
+        header[0..4].copy_from_slice(&op.to_le_bytes());
+        header[4..8].copy_from_slice(&len.to_le_bytes());
+        file.write_all(&header)?;
+        file.write_all(&data)?;
+        file.flush()
+    }
+
+    fn read_frame(file: &mut File) -> std::io::Result<Value> {
+        let mut header = [0u8; 8];
+        file.read_exact(&mut header)?;
+        let len = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
+        let mut buf = vec![0u8; len.min(65536)];
+        file.read_exact(&mut buf)?;
+        serde_json::from_slice(&buf).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+    }
+
+    pub fn set_activity(&mut self, details: &str, state: &str, start_ts: Option<u64>) {
+        if !self.connect() {
+            return;
+        }
+        let pid = std::process::id();
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+
+        let mut activity = json!({
+            "details": details,
+            "state": state,
+            "type": 2 // Listening
+        });
+
+        if let Some(ts) = start_ts {
+            activity["timestamps"] = json!({ "start": ts });
+        }
+
+        let payload = json!({
+            "cmd": "SET_ACTIVITY",
+            "args": {
+                "pid": pid,
+                "activity": activity
+            },
+            "nonce": nonce.to_string()
+        });
+
+        if let Some(file) = self.pipe.as_mut() {
+            if Self::send_frame(file, 1, &payload).is_err() || Self::read_frame(file).is_err() {
+                self.pipe = None;
+            }
+        }
+    }
+
+    pub fn clear_activity(&mut self) {
+        if self.pipe.is_none() {
+            return;
+        }
+        let pid = std::process::id();
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+
+        let payload = json!({
+            "cmd": "SET_ACTIVITY",
+            "args": {
+                "pid": pid
+            },
+            "nonce": nonce.to_string()
+        });
+
+        if let Some(file) = self.pipe.as_mut() {
+            if Self::send_frame(file, 1, &payload).is_err() || Self::read_frame(file).is_err() {
+                self.pipe = None;
+            }
+        }
+    }
+}
