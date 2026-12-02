@@ -28,6 +28,14 @@ prime_video = true
 jiohotstar = true
 other_media = true
 
+# Optional: set per-platform Discord Application IDs so Discord shows
+# "Listening to YouTube Music", "Watching Netflix", etc.
+[app_ids]
+youtube_music = ""
+netflix = ""
+prime_video = ""
+jiohotstar = ""
+
 [updater]
 repo = "kuberbassi/FeatherRPC"
 check_on_startup = true
@@ -39,7 +47,17 @@ pub struct Config {
     pub general: GeneralConfig,
     pub privacy: PrivacyConfig,
     pub platforms: PlatformsConfig,
+    pub app_ids: AppIdsConfig,
     pub updater: UpdaterConfig,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AppIdsConfig {
+    pub youtube_music: String,
+    pub netflix: String,
+    pub prime_video: String,
+    pub jiohotstar: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,6 +98,7 @@ impl Default for Config {
             general: GeneralConfig::default(),
             privacy: PrivacyConfig::default(),
             platforms: PlatformsConfig::default(),
+            app_ids: AppIdsConfig::default(),
             updater: UpdaterConfig::default(),
         }
     }

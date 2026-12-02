@@ -127,23 +127,51 @@ fn main() {
             let current = poll_media(&snapshot);
             match &current {
                 MediaState::Playing {
+                    platform_key,
                     platform,
                     title,
                     artist,
                     details,
                     state,
                     activity_type,
+                    position_secs,
+                    duration_secs,
                 } => {
-                    if current != last_state {
-                        track_start_ts = if snapshot.general.show_timestamps {
-                            SystemTime::now()
-                                .duration_since(UNIX_EPOCH)
-                                .ok()
-                                .map(|d| d.as_secs())
+                    let custom_id = match *platform_key {
+                        "youtube_music" => &snapshot.app_ids.youtube_music,
+                        "netflix" => &snapshot.app_ids.netflix,
+                        "prime_video" => &snapshot.app_ids.prime_video,
+                        "jiohotstar" => &snapshot.app_ids.jiohotstar,
+                        _ => "",
+                    };
+                    let target_app_id = if custom_id.is_empty() {
+                        snapshot.general.discord_app_id.clone()
+                    } else {
+                        custom_id.to_string()
+                    };
+                    ipc.set_app_id(target_app_id);
+
+                    let now_secs = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .ok()
+                        .map(|d| d.as_secs());
+
+                    let (start_ts, end_ts) = if snapshot.general.show_timestamps {
+                        if let (Some(now), Some(pos), Some(dur)) =
+                            (now_secs, *position_secs, *duration_secs)
+                        {
+                            let start = now.saturating_sub(pos);
+                            (Some(start), Some(start + dur))
                         } else {
-                            None
-                        };
-                    }
+                            if current != last_state {
+                                track_start_ts = now_secs;
+                            }
+                            (track_start_ts, None)
+                        }
+                    } else {
+                        (None, None)
+                    };
+
                     let art_url = if *activity_type == 2 {
                         artwork::fetch_album_art(title, artist)
                     } else {
@@ -159,7 +187,8 @@ fn main() {
                         Some(platform),
                         Some(icon_url),
                         Some(platform),
-                        track_start_ts,
+                        start_ts,
+                        end_ts,
                     );
                 }
                 MediaState::Deferred(_) | MediaState::Hidden(_) | MediaState::Idle => {

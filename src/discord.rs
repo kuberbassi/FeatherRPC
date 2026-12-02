@@ -72,6 +72,7 @@ impl DiscordIpc {
         small_image: Option<&str>,
         small_text: Option<&str>,
         start_ts: Option<u64>,
+        end_ts: Option<u64>,
     ) {
         if !self.connect() {
             return;
@@ -105,8 +106,13 @@ impl DiscordIpc {
             activity["assets"] = Value::Object(assets);
         }
 
-        if let Some(ts) = start_ts {
-            activity["timestamps"] = json!({ "start": ts });
+        if let Some(start) = start_ts {
+            let mut ts = serde_json::Map::new();
+            ts.insert("start".to_string(), json!(start));
+            if let Some(end) = end_ts {
+                ts.insert("end".to_string(), json!(end));
+            }
+            activity["timestamps"] = Value::Object(ts);
         }
 
         let payload = json!({

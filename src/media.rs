@@ -7,12 +7,15 @@ use windows::Media::Control::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MediaState {
     Playing {
+        platform_key: &'static str,
         platform: &'static str,
         title: String,
         artist: String,
         details: String,
         state: String,
         activity_type: u8,
+        position_secs: Option<u64>,
+        duration_secs: Option<u64>,
     },
     Deferred(String),
     Hidden(&'static str),
@@ -132,12 +135,25 @@ pub fn poll_media(cfg: &Config) -> MediaState {
         _ => 2,                                        // Listening
     };
 
+    let (position_secs, duration_secs) = session
+        .GetTimelineProperties()
+        .ok()
+        .map(|tl| {
+            let pos = tl.Position().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
+            let end = tl.EndTime().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
+            (pos, end.filter(|&e| e > 0))
+        })
+        .unwrap_or((None, None));
+
     MediaState::Playing {
+        platform_key,
         platform: platform_label,
         title,
         artist,
         details,
         state,
         activity_type,
+        position_secs,
+        duration_secs,
     }
 }
