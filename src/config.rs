@@ -10,8 +10,6 @@ pub const DEFAULT_CONFIG_TOML: &str = r#"# FeatherRPC Configuration
 # If this file ever breaks, use Tray -> Config -> Reset to Defaults.
 
 [general]
-# Replace with your own Discord Application ID if you want custom assets
-discord_app_id = "1300000000000000000"
 privacy_mode = false
 show_timestamps = true
 # Apps that Discord already handles natively (FeatherRPC will not overwrite them)

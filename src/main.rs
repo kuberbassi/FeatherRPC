@@ -1,17 +1,20 @@
 #![windows_subsystem = "windows"]
 
 mod artwork;
+mod companion;
 mod config;
 mod discord;
 mod media;
+mod startup;
 mod updater;
 
+use companion::{start_server, SharedCompanion};
 use config::{load_or_init, reset_to_defaults, save, Config};
 use discord::DiscordIpc;
 use media::{poll_media, MediaState};
 use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tray_icon::{Icon, TrayIconBuilder};
 use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
 use windows::core::PCSTR;
@@ -72,6 +75,7 @@ fn main() {
 
     let privacy_item = CheckMenuItem::new("Privacy Mode", true, privacy_checked, None);
     let timestamps_item = CheckMenuItem::new("Show Timestamps", true, ts_checked, None);
+    let startup_item = CheckMenuItem::new("Run on Startup", true, startup::is_enabled(), None);
 
     let platforms_menu = Submenu::new("Platforms", true);
     let ytm_item = CheckMenuItem::new("YouTube Music", true, ytm, None);
@@ -96,6 +100,7 @@ fn main() {
         &PredefinedMenuItem::separator(),
         &privacy_item,
         &timestamps_item,
+        &startup_item,
         &platforms_menu,
         &config_menu,
         &PredefinedMenuItem::separator(),
@@ -112,8 +117,13 @@ fn main() {
         .build()
         .expect("Failed to create tray icon");
 
+    // Start local Browser Companion HTTP server (127.0.0.1:46273)
+    let shared_companion: SharedCompanion = Arc::new(Mutex::new(None));
+    start_server(Arc::clone(&shared_companion));
+
     // Background media + Discord RPC loop
     let bg_cfg = Arc::clone(&cfg);
+    let bg_companion = Arc::clone(&shared_companion);
     std::thread::spawn(move || {
         let app_id = bg_cfg.lock().unwrap().general.discord_app_id.clone();
         let mut ipc = DiscordIpc::new(app_id);
@@ -123,6 +133,63 @@ fn main() {
         loop {
             let snapshot: Config = bg_cfg.lock().unwrap().clone();
             ipc.set_app_id(snapshot.general.discord_app_id.clone());
+
+            // Prefer fresh Browser Companion data (within 5s) if available
+            let companion_override = {
+                let guard = bg_companion.lock().unwrap();
+                guard.as_ref().and_then(|st| {
+                    if st.updated_at.elapsed() < Duration::from_secs(5) && st.data.is_playing {
+                        Some(st.data.clone())
+                    } else {
+                        None
+                    }
+                })
+            };
+
+            if let Some(comp) = companion_override {
+                if !snapshot.general.privacy_mode {
+                    let activity_type = if matches!(
+                        comp.platform.as_str(),
+                        "Netflix" | "Prime Video" | "JioHotstar"
+                    ) {
+                        3
+                    } else {
+                        2
+                    };
+                    let now_secs = SystemTime::now()
+                        .duration_since(UNIX_EPOCH)
+                        .ok()
+                        .map(|d| d.as_secs());
+                    let (start_ts, end_ts) = if snapshot.general.show_timestamps {
+                        if let (Some(now), Some(pos), Some(dur)) =
+                            (now_secs, comp.position_secs, comp.duration_secs)
+                        {
+                            let start = now.saturating_sub(pos);
+                            (Some(start), Some(start + dur))
+                        } else {
+                            (None, None)
+                        }
+                    } else {
+                        (None, None)
+                    };
+                    let icon_url = artwork::platform_icon_url(&comp.platform);
+                    let large_img = comp.artwork_url.as_deref().unwrap_or(icon_url);
+                    ipc.set_activity(
+                        &comp.title,
+                        &comp.subtitle,
+                        activity_type,
+                        Some(large_img),
+                        Some(&comp.platform),
+                        Some(icon_url),
+                        Some(&comp.platform),
+                        start_ts,
+                        end_ts,
+                    );
+                    last_state = MediaState::Idle;
+                    std::thread::sleep(Duration::from_secs(2));
+                    continue;
+                }
+            }
 
             let current = poll_media(&snapshot);
             match &current {
@@ -287,6 +354,8 @@ fn main() {
                         c.general.privacy_mode = privacy_item.is_checked();
                     } else if id == timestamps_item.id() {
                         c.general.show_timestamps = timestamps_item.is_checked();
+                    } else if id == startup_item.id() {
+                        startup::set_enabled(startup_item.is_checked());
                     } else if id == ytm_item.id() {
                         c.platforms.youtube_music = ytm_item.is_checked();
                     } else if id == nf_item.id() {

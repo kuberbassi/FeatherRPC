@@ -1,0 +1,69 @@
+(() => {
+  const ENDPOINT = "http://127.0.0.1:46273/update";
+
+  function detectPlatform() {
+    const h = location.hostname;
+    if (h.includes("music.youtube.com")) return "YouTube Music";
+    if (h.includes("netflix.com")) return "Netflix";
+    if (h.includes("primevideo.com") || h.includes("amazon.")) return "Prime Video";
+    if (h.includes("hotstar.com")) return "JioHotstar";
+    return "Media";
+  }
+
+  function scrape() {
+    const platform = detectPlatform();
+    const video = document.querySelector("video");
+    const isPlaying = video ? !video.paused && !video.ended : false;
+    const positionSecs = video && Number.isFinite(video.currentTime) ? Math.floor(video.currentTime) : null;
+    const durationSecs = video && Number.isFinite(video.duration) && video.duration > 0 ? Math.floor(video.duration) : null;
+
+    let title = "";
+    let subtitle = "";
+    let artworkUrl = null;
+
+    if (platform === "YouTube Music") {
+      title = document.querySelector("ytmusic-player-bar .title")?.textContent?.trim() || "";
+      subtitle = document.querySelector("ytmusic-player-bar .byline")?.textContent?.trim() || "";
+      artworkUrl = document.querySelector("ytmusic-player-bar img.image")?.src || null;
+    } else if (platform === "Netflix") {
+      title = document.querySelector("[data-uia='video-title']")?.textContent?.trim()
+        || document.title.replace(" - Netflix", "").trim();
+      subtitle = document.querySelector("[data-uia='video-title'] span:last-child")?.textContent?.trim() || "Watching on Netflix";
+    } else if (platform === "Prime Video") {
+      title = document.querySelector(".atvwebplayersdk-title-text")?.textContent?.trim()
+        || document.title.replace("Prime Video:", "").trim();
+      subtitle = document.querySelector(".atvwebplayersdk-subtitle-text")?.textContent?.trim() || "Watching on Prime Video";
+    } else if (platform === "JioHotstar") {
+      title = document.querySelector("h1, .title-text")?.textContent?.trim()
+        || document.title.replace(" - JioHotstar", "").replace(" - Disney+ Hotstar", "").trim();
+      subtitle = "Watching on JioHotstar";
+    }
+
+    if (!title && navigator.mediaSession?.metadata) {
+      const m = navigator.mediaSession.metadata;
+      title = m.title || "";
+      subtitle = m.artist || m.album || "";
+      if (m.artwork?.length) {
+        artworkUrl = m.artwork[m.artwork.length - 1].src;
+      }
+    }
+
+    if (!title) return;
+
+    fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        platform,
+        title,
+        subtitle,
+        artwork_url: artworkUrl,
+        is_playing: isPlaying,
+        position_secs: positionSecs,
+        duration_secs: durationSecs
+      })
+    }).catch(() => {});
+  }
+
+  setInterval(scrape, 2000);
+})();
