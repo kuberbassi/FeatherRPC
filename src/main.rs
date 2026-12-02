@@ -13,8 +13,9 @@ use config::{load_or_init, reset_to_defaults, save, Config};
 use discord::DiscordIpc;
 use media::{poll_media, MediaState};
 use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tray_icon::{Icon, TrayIconBuilder};
 use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
 use windows::core::PCSTR;
@@ -122,15 +123,17 @@ fn main() {
     start_server(Arc::clone(&shared_companion));
 
     // Background media + Discord RPC loop
+    let running = Arc::new(AtomicBool::new(true));
+    let bg_running = Arc::clone(&running);
     let bg_cfg = Arc::clone(&cfg);
     let bg_companion = Arc::clone(&shared_companion);
-    std::thread::spawn(move || {
+    let bg_handle = std::thread::spawn(move || {
         let app_id = bg_cfg.lock().unwrap().general.discord_app_id.clone();
         let mut ipc = DiscordIpc::new(app_id);
         let mut last_state = MediaState::Idle;
         let mut track_start_ts: Option<u64> = None;
 
-        loop {
+        while bg_running.load(Ordering::Relaxed) {
             let snapshot: Config = bg_cfg.lock().unwrap().clone();
             ipc.set_app_id(snapshot.general.discord_app_id.clone());
 
@@ -266,8 +269,9 @@ fn main() {
                 }
             }
             last_state = current;
-            std::thread::sleep(Duration::from_secs(2));
+            std::thread::sleep(Duration::from_millis(500));
         }
+        ipc.clear_activity();
     });
 
     // Startup update check
@@ -295,6 +299,8 @@ fn main() {
         loop {
             while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                 if msg.message == WM_QUIT {
+                    running.store(false, Ordering::Relaxed);
+                    let _ = bg_handle.join();
                     return;
                 }
                 let _ = TranslateMessage(&msg);
@@ -308,6 +314,8 @@ fn main() {
             while let Ok(event) = rx.try_recv() {
                 let id = event.id;
                 if id == quit_item.id() {
+                    running.store(false, Ordering::Relaxed);
+                    let _ = bg_handle.join();
                     return;
                 } else if id == github_item.id() {
                     let _ = open::that(REPO_URL);

@@ -156,3 +156,9 @@ impl DiscordIpc {
         }
     }
 }
+
+impl Drop for DiscordIpc {
+    fn drop(&mut self) {
+        self.clear_activity();
+    }
+}

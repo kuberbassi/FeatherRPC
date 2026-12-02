@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
-pub const DEFAULT_DISCORD_APP_ID: &str = "1300000000000000000";
+pub const DEFAULT_DISCORD_APP_ID: &str = "";
 
 pub const DEFAULT_CONFIG_TOML: &str = r#"# FeatherRPC Configuration
 # Edit this file or use the system tray right-click menu.

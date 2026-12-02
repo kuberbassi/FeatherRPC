@@ -81,11 +81,26 @@ pub fn poll_media(cfg: &Config) -> MediaState {
     };
 
     let mut active_session = None;
+    let mut active_app_id = String::new();
     for session in sessions {
         if let Ok(playback) = session.GetPlaybackInfo() {
             if let Ok(status) = playback.PlaybackStatus() {
                 if status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
+                    let app_id = session
+                        .SourceAppUserModelId()
+                        .map(|s| s.to_string())
+                        .unwrap_or_default();
+                    let app_lower = app_id.to_lowercase();
+                    let is_deferred = cfg
+                        .general
+                        .defer_apps
+                        .iter()
+                        .any(|d| !d.is_empty() && app_lower.contains(&d.to_lowercase()));
+                    if is_deferred {
+                        continue;
+                    }
                     active_session = Some(session);
+                    active_app_id = app_id;
                     break;
                 }
             }
@@ -95,18 +110,7 @@ pub fn poll_media(cfg: &Config) -> MediaState {
     let Some(session) = active_session else {
         return MediaState::Idle;
     };
-
-    let app_id = session
-        .SourceAppUserModelId()
-        .map(|s| s.to_string())
-        .unwrap_or_default();
-    let app_lower = app_id.to_lowercase();
-
-    for deferred in &cfg.general.defer_apps {
-        if !deferred.is_empty() && app_lower.contains(&deferred.to_lowercase()) {
-            return MediaState::Deferred(deferred.clone());
-        }
-    }
+    let app_id = active_app_id;
 
     let Ok(props_op) = session.TryGetMediaPropertiesAsync() else {
         return MediaState::Idle;
