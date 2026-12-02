@@ -14,3 +14,4 @@
 ### Fixes
 - Clears stale Discord activity when browser playback stops or its page closes.
 - Clarifies that Discord's activity label uses the registered application name and cannot dynamically show the artist.
+- Reuses the Windows media-session manager and polls once per second to reduce repeated media API work.

@@ -64,19 +64,34 @@ fn is_platform_enabled(cfg: &Config, key: &str) -> bool {
     }
 }
 
-pub fn poll_media(cfg: &Config) -> MediaState {
+pub fn poll_media(
+    cfg: &Config,
+    manager_slot: &mut Option<GlobalSystemMediaTransportControlsSessionManager>,
+) -> MediaState {
     if cfg.general.privacy_mode {
         return MediaState::Hidden("Privacy Mode");
     }
 
-    let Ok(op) = GlobalSystemMediaTransportControlsSessionManager::RequestAsync() else {
-        return MediaState::Idle;
-    };
-    let Ok(manager) = op.get() else {
-        return MediaState::Idle;
-    };
-    let Ok(sessions) = manager.GetSessions() else {
-        return MediaState::Idle;
+    if manager_slot.is_none() {
+        let Ok(op) = GlobalSystemMediaTransportControlsSessionManager::RequestAsync() else {
+            return MediaState::Idle;
+        };
+        let Ok(new_manager) = op.get() else {
+            return MediaState::Idle;
+        };
+        *manager_slot = Some(new_manager);
+    }
+
+    let sessions_result = manager_slot
+        .as_ref()
+        .map(GlobalSystemMediaTransportControlsSessionManager::GetSessions);
+    let sessions = match sessions_result {
+        Some(Ok(sessions)) => sessions,
+        Some(Err(_)) => {
+            *manager_slot = None;
+            return MediaState::Idle;
+        }
+        None => return MediaState::Idle,
     };
 
     let mut active_session = None;

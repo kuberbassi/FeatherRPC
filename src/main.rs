@@ -25,6 +25,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
+const MEDIA_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 fn enable_dark_mode() {
     unsafe {
@@ -140,6 +141,7 @@ fn main() {
     let bg_handle = std::thread::spawn(move || {
         let app_id = bg_cfg.lock().unwrap().general.discord_app_id.clone();
         let mut ipc = DiscordIpc::new(app_id);
+        let mut media_manager = None;
         let mut last_state = MediaState::Idle;
         let mut track_start_ts: Option<u64> = None;
         let mut activity_active = false;
@@ -168,7 +170,7 @@ fn main() {
                     }
                     last_state = MediaState::Idle;
                     track_start_ts = None;
-                    std::thread::sleep(Duration::from_millis(500));
+                    std::thread::sleep(MEDIA_POLL_INTERVAL);
                     continue;
                 }
 
@@ -251,7 +253,7 @@ fn main() {
                     );
                     activity_active = true;
                     last_state = MediaState::Idle;
-                    std::thread::sleep(Duration::from_millis(500));
+                    std::thread::sleep(MEDIA_POLL_INTERVAL);
                     continue;
                 } else {
                     if activity_active {
@@ -260,12 +262,12 @@ fn main() {
                     }
                     last_state = MediaState::Idle;
                     track_start_ts = None;
-                    std::thread::sleep(Duration::from_millis(500));
+                    std::thread::sleep(MEDIA_POLL_INTERVAL);
                     continue;
                 }
             }
 
-            let current = poll_media(&snapshot);
+            let current = poll_media(&snapshot, &mut media_manager);
             match &current {
                 MediaState::Playing {
                     platform_key,
@@ -342,7 +344,7 @@ fn main() {
                 }
             }
             last_state = current;
-            std::thread::sleep(Duration::from_millis(500));
+            std::thread::sleep(MEDIA_POLL_INTERVAL);
         }
         ipc.clear_activity();
     });
