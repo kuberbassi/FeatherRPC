@@ -54,20 +54,25 @@ pub fn poll_media(cfg: &Config) -> MediaState {
     let Ok(manager) = op.get() else {
         return MediaState::Idle;
     };
-    let Ok(session) = manager.GetCurrentSession() else {
+    let Ok(sessions) = manager.GetSessions() else {
         return MediaState::Idle;
     };
 
-    let Ok(playback) = session.GetPlaybackInfo() else {
-        return MediaState::Idle;
-    };
-    let Ok(status) = playback.PlaybackStatus() else {
-        return MediaState::Idle;
-    };
-
-    if status != GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
-        return MediaState::Idle;
+    let mut active_session = None;
+    for session in sessions {
+        if let Ok(playback) = session.GetPlaybackInfo() {
+            if let Ok(status) = playback.PlaybackStatus() {
+                if status == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing {
+                    active_session = Some(session);
+                    break;
+                }
+            }
+        }
     }
+
+    let Some(session) = active_session else {
+        return MediaState::Idle;
+    };
 
     let app_id = session
         .SourceAppUserModelId()

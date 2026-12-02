@@ -22,8 +22,10 @@ ureq = { version = "2", features = ["json"] }
 version = "0.58"
 features = [
     "Foundation",
+    "Foundation_Collections",
     "Media_Control",
     "Win32_Foundation",
+    "Win32_System_LibraryLoader",
     "Win32_UI_WindowsAndMessaging",
 ]
 

@@ -13,11 +13,30 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tray_icon::{Icon, TrayIconBuilder};
 use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
+use windows::core::PCSTR;
+use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
 use windows::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT,
 };
 
 const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
+
+fn enable_dark_mode() {
+    unsafe {
+        if let Ok(uxtheme) = LoadLibraryA(PCSTR(c"uxtheme.dll".as_ptr() as *const u8)) {
+            // Ordinal 135: SetPreferredAppMode(AllowDark = 1, ForceDark = 2)
+            if let Some(set_mode) = GetProcAddress(uxtheme, PCSTR(135usize as *const u8)) {
+                let func: extern "system" fn(i32) -> i32 = std::mem::transmute(set_mode);
+                func(2);
+            }
+            // Ordinal 136: FlushMenuThemes()
+            if let Some(flush) = GetProcAddress(uxtheme, PCSTR(136usize as *const u8)) {
+                let func: extern "system" fn() = std::mem::transmute(flush);
+                func();
+            }
+        }
+    }
+}
 
 fn load_tray_icon() -> Icon {
     let bytes = include_bytes!("../assets/icon.png");
@@ -29,6 +48,7 @@ fn load_tray_icon() -> Icon {
 }
 
 fn main() {
+    enable_dark_mode();
     let (initial_cfg, _warn) = load_or_init();
     let cfg = Arc::new(Mutex::new(initial_cfg));
 

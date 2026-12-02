@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="FeatherRPC Logo" width="110" height="110" />
+  <img src="assets/logo.png" alt="FeatherRPC Logo" width="110" height="110" />
   <h1>FeatherRPC</h1>
   <p><strong>Ultra-lightweight, privacy-first Discord Rich Presence client in Rust.</strong></p>
 
