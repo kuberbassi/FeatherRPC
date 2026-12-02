@@ -1,5 +1,6 @@
 (() => {
   const ENDPOINT = "http://127.0.0.1:46273/update";
+  let lastReportedPlaying = false;
 
   function detectPlatform() {
     const h = location.hostname;
@@ -55,7 +56,13 @@
       }
     }
 
-    if (!title) return;
+    if (!title) {
+      if (lastReportedPlaying) {
+        postUpdate(platform, "", "", null, false, null, null);
+        lastReportedPlaying = false;
+      }
+      return;
+    }
     title = title.slice(0, 128);
     subtitle = (subtitle || platform).slice(0, 128);
 
@@ -69,6 +76,12 @@
       artworkUrl = artworkUrl.replace("hqdefault.jpg", "mqdefault.jpg");
     }
 
+    if (!isPlaying && !lastReportedPlaying) return;
+    postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs);
+    lastReportedPlaying = isPlaying;
+  }
+
+  function postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs) {
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -83,6 +96,21 @@
       })
     }).catch(() => {});
   }
+
+  window.addEventListener("pagehide", () => {
+    if (!lastReportedPlaying) return;
+    const idleUpdate = JSON.stringify({
+      platform: detectPlatform(),
+      title: "",
+      subtitle: "",
+      artwork_url: null,
+      is_playing: false,
+      position_secs: null,
+      duration_secs: null
+    });
+    navigator.sendBeacon(ENDPOINT, new Blob([idleUpdate], { type: "text/plain;charset=UTF-8" }));
+    lastReportedPlaying = false;
+  });
 
   setInterval(scrape, 2000);
 })();

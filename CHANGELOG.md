@@ -10,3 +10,7 @@
 - **Multi-activity support:** Skips Spotify and Crunchyroll sessions without blocking them, so Discord's built-in connections and games appear alongside FeatherRPC.
 - **Optional Browser Companion (`extension/` v1.0.0):** Sends exact track, episode, poster art, and timestamped URLs from YouTube Music, Netflix, Prime Video, and JioHotstar over `127.0.0.1:46273`.
 - **Security & Config resilience:** Enforces `https://` URLs and length caps on companion payloads, unifies privacy/keyword/platform filters, auto-backs up `config.toml.bak`, and provides 1-click **Reset to Defaults**.
+
+### Fixes
+- Clears stale Discord activity when browser playback stops or its page closes.
+- Clarifies that Discord's activity label uses the registered application name and cannot dynamically show the artist.

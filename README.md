@@ -55,6 +55,8 @@ FeatherRPC works out of the box using Windows Media Controls. If you want **exac
 2. Enable **Developer Mode**.
 3. Click **Load unpacked** and select the `extension` folder.
 
+Discord's "Listening to ..." label comes from the registered name of the Discord Application ID and cannot change dynamically to the current artist. The track title and artist are shown in the activity card; you can set per-platform Application IDs in `config.toml` to use a different fixed label, such as "YouTube Music".
+
 ---
 
 ## Build from Source

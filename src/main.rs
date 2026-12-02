@@ -142,16 +142,17 @@ fn main() {
         let mut ipc = DiscordIpc::new(app_id);
         let mut last_state = MediaState::Idle;
         let mut track_start_ts: Option<u64> = None;
+        let mut activity_active = false;
 
         while bg_running.load(Ordering::Relaxed) {
             let snapshot: Config = bg_cfg.lock().unwrap().clone();
             ipc.set_app_id(snapshot.general.discord_app_id.clone());
 
             // Prefer fresh Browser Companion data (within 5s) if available
-            let companion_override = {
+            let companion_state = {
                 let guard = bg_companion.lock().unwrap();
                 guard.as_ref().and_then(|st| {
-                    if st.updated_at.elapsed() < Duration::from_secs(5) && st.data.is_playing {
+                    if st.updated_at.elapsed() < Duration::from_secs(5) {
                         Some(st.data.clone())
                     } else {
                         None
@@ -159,7 +160,18 @@ fn main() {
                 })
             };
 
-            if let Some(comp) = companion_override {
+            if let Some(comp) = companion_state {
+                if !comp.is_playing {
+                    if activity_active {
+                        ipc.clear_activity();
+                        activity_active = false;
+                    }
+                    last_state = MediaState::Idle;
+                    track_start_ts = None;
+                    std::thread::sleep(Duration::from_millis(500));
+                    continue;
+                }
+
                 let platform_enabled = match comp.platform.as_str() {
                     "YouTube Music" => snapshot.platforms.youtube_music,
                     "Netflix" => snapshot.platforms.netflix,
@@ -237,12 +249,17 @@ fn main() {
                         start_ts,
                         end_ts,
                     );
+                    activity_active = true;
                     last_state = MediaState::Idle;
                     std::thread::sleep(Duration::from_millis(500));
                     continue;
                 } else {
-                    ipc.clear_activity();
+                    if activity_active {
+                        ipc.clear_activity();
+                        activity_active = false;
+                    }
                     last_state = MediaState::Idle;
+                    track_start_ts = None;
                     std::thread::sleep(Duration::from_millis(500));
                     continue;
                 }
@@ -314,10 +331,12 @@ fn main() {
                         start_ts,
                         end_ts,
                     );
+                    activity_active = true;
                 }
                 MediaState::Hidden(_) | MediaState::Idle => {
-                    if matches!(last_state, MediaState::Playing { .. }) {
+                    if activity_active {
                         ipc.clear_activity();
+                        activity_active = false;
                         track_start_ts = None;
                     }
                 }
