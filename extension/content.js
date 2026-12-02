@@ -50,6 +50,19 @@
 
     if (!title) return;
 
+    let shareUrl = location.href;
+    if (platform === "YouTube Music") {
+      try {
+        const u = new URL(location.href);
+        if (u.searchParams.has("v")) {
+          if (positionSecs && positionSecs > 0) {
+            u.searchParams.set("t", String(positionSecs));
+          }
+          shareUrl = u.toString();
+        }
+      } catch (_) {}
+    }
+
     fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -58,6 +71,7 @@
         title,
         subtitle,
         artwork_url: artworkUrl,
+        url: shareUrl,
         is_playing: isPlaying,
         position_secs: positionSecs,
         duration_secs: durationSecs

@@ -59,10 +59,10 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
 
 pub fn platform_icon_url(platform: &str) -> &'static str {
     match platform {
-        "YouTube Music" => "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/Youtube_Music_icon.svg/240px-Youtube_Music_icon.svg.png",
-        "Netflix" => "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Netflix_icon.svg/240px-Netflix_icon.svg.png",
-        "Prime Video" => "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Amazon_Prime_Video_logo.svg/240px-Amazon_Prime_Video_logo.svg.png",
-        "JioHotstar" => "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Disney%2B_Hotstar_logo.svg/240px-Disney%2B_Hotstar_logo.svg.png",
+        "YouTube Music" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/youtube_music.png",
+        "Netflix" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/netflix.png",
+        "Prime Video" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/prime_video.png",
+        "JioHotstar" => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/platforms/jiohotstar.png",
         _ => "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/icon.png",
     }
 }
