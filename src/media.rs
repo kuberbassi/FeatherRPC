@@ -22,20 +22,36 @@ pub enum MediaState {
     Idle,
 }
 
-fn detect_platform(app_id: &str, title: &str, artist: &str) -> (&'static str, &'static str) {
+fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'static str, &'static str) {
     let app = app_id.to_lowercase();
-    let combined = format!("{app} {} {}", title.to_lowercase(), artist.to_lowercase());
+    let combined = format!(
+        "{app} {} {} {}",
+        title.to_lowercase(),
+        artist.to_lowercase(),
+        album.to_lowercase()
+    );
 
     if combined.contains("youtube music") || combined.contains("music.youtube") {
         ("youtube_music", "YouTube Music")
     } else if combined.contains("netflix") {
         ("netflix", "Netflix")
-    } else if combined.contains("prime video") || combined.contains("primevideo") || combined.contains("amazon") {
+    } else if combined.contains("prime video")
+        || combined.contains("primevideo")
+        || combined.contains("amazon")
+    {
         ("prime_video", "Prime Video")
     } else if combined.contains("jiohotstar") || combined.contains("hotstar") {
         ("jiohotstar", "JioHotstar")
+    } else if app.contains("chrome")
+        || app.contains("msedge")
+        || app.contains("brave")
+        || app.contains("opera")
+        || app.contains("firefox")
+        || app.contains("vivaldi")
+    {
+        ("youtube_music", "YouTube Music")
     } else {
-        ("other_media", "Media")
+        ("other_media", "Music")
     }
 }
 
@@ -101,6 +117,7 @@ pub fn poll_media(cfg: &Config) -> MediaState {
 
     let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
     let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
+    let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
 
     if title.is_empty() && artist.is_empty() {
         return MediaState::Idle;
@@ -113,7 +130,7 @@ pub fn poll_media(cfg: &Config) -> MediaState {
         }
     }
 
-    let (platform_key, platform_label) = detect_platform(&app_id, &title, &artist);
+    let (platform_key, platform_label) = detect_platform(&app_id, &title, &artist, &album);
     if !is_platform_enabled(cfg, platform_key) {
         return MediaState::Hidden("Platform Disabled");
     }
@@ -124,10 +141,12 @@ pub fn poll_media(cfg: &Config) -> MediaState {
         title.clone()
     };
 
-    let state = if artist.is_empty() {
-        format!("on {platform_label}")
+    let state = if !artist.is_empty() {
+        artist.clone()
+    } else if !album.is_empty() {
+        album.clone()
     } else {
-        format!("{artist} • {platform_label}")
+        platform_label.to_string()
     };
 
     let activity_type = match platform_key {
@@ -141,7 +160,19 @@ pub fn poll_media(cfg: &Config) -> MediaState {
         .map(|tl| {
             let pos = tl.Position().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
             let end = tl.EndTime().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
-            (pos, end.filter(|&e| e > 0))
+            let last_updated_unix = tl.LastUpdatedTime().ok().map(|dt| {
+                // Windows FILETIME (100ns since 1601-01-01) -> Unix seconds
+                ((dt.UniversalTime / 10_000_000) - 11_644_473_600).max(0) as u64
+            });
+            let now_unix = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            let live_pos = match (pos, last_updated_unix) {
+                (Some(p), Some(lu)) if now_unix >= lu => Some(p + (now_unix - lu)),
+                _ => pos,
+            };
+            (live_pos, end.filter(|&e| e > 0))
         })
         .unwrap_or((None, None));
 

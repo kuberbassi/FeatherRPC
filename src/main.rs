@@ -277,7 +277,7 @@ fn main() {
                         UpdateStatus::UpToDate => {
                             update_item.set_text("Up to Date");
                         }
-                        UpdateStatus::Error(_) => {
+                        UpdateStatus::Error => {
                             update_item.set_text("Update Check Failed");
                         }
                     }

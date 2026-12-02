@@ -12,7 +12,7 @@ struct ReleaseResponse {
 pub enum UpdateStatus {
     UpToDate,
     Available { version: String, url: String },
-    Error(String),
+    Error,
 }
 
 pub fn check_for_updates(repo: &str) -> UpdateStatus {
@@ -35,9 +35,9 @@ pub fn check_for_updates(repo: &str) -> UpdateStatus {
                     UpdateStatus::UpToDate
                 }
             }
-            Err(e) => UpdateStatus::Error(format!("Parse error: {e}")),
+            Err(_) => UpdateStatus::Error,
         },
         Err(ureq::Error::Status(404, _)) => UpdateStatus::UpToDate, // No releases published yet
-        Err(e) => UpdateStatus::Error(format!("Network error: {e}")),
+        Err(_) => UpdateStatus::Error,
     }
 }
