@@ -49,7 +49,7 @@ flowchart LR
 3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Run on Startup**, **Config**, or **Check for Updates**.
 
 ### Optional: Browser Companion Extension
-FeatherRPC works out of the box using Windows Media Controls. If you want **exact episode/season titles and poster art** on Netflix, Prime Video, JioHotstar, and YouTube Music, you can optionally load the included `extension/` folder:
+FeatherRPC detects media from desktop apps using Windows Media Controls. To show browser playback from supported sites (and avoid misidentifying unrelated browser audio as YouTube Music), load the included extension for Netflix, Prime Video, JioHotstar, and YouTube Music:
 
 1. Open `chrome://extensions` (or `edge://extensions`).
 2. Enable **Developer Mode**.

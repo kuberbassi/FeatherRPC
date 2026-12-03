@@ -41,17 +41,24 @@ fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'s
         ("prime_video", "Prime Video")
     } else if combined.contains("jiohotstar") || combined.contains("hotstar") {
         ("jiohotstar", "JioHotstar")
-    } else if app.contains("chrome")
-        || app.contains("msedge")
-        || app.contains("brave")
-        || app.contains("opera")
-        || app.contains("firefox")
-        || app.contains("vivaldi")
-    {
-        ("youtube_music", "YouTube Music")
     } else {
         ("other_media", "Music")
     }
+}
+
+fn is_browser_app_id(app_id: &str) -> bool {
+    let app = app_id.to_lowercase();
+    [
+        "chrome",
+        "microsoftedge",
+        "msedge",
+        "brave",
+        "opera",
+        "firefox",
+        "vivaldi",
+    ]
+    .iter()
+    .any(|browser| app.contains(browser))
 }
 
 fn is_platform_enabled(cfg: &Config, key: &str) -> bool {
@@ -110,7 +117,7 @@ pub fn poll_media(
                         .defer_apps
                         .iter()
                         .any(|d| !d.is_empty() && app_lower.contains(&d.to_lowercase()));
-                    if is_deferred {
+                    if is_deferred || is_browser_app_id(&app_id) {
                         continue;
                     }
                     active_session = Some(session);
@@ -118,6 +125,7 @@ pub fn poll_media(
                     break;
                 }
             }
+
         }
     }
 
@@ -204,5 +212,28 @@ pub fn poll_media(
         activity_type,
         position_secs,
         duration_secs,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn identifies_browser_media_sessions() {
+        for app_id in [
+            "chrome.exe",
+            "Microsoft.MicrosoftEdge",
+            "msedge.exe",
+            "Brave",
+            "Firefox",
+        ] {
+            assert!(is_browser_app_id(app_id), "Expected browser app ID: {app_id}");
+        }
+        assert!(!is_browser_app_id("Crunchyroll"));
+        assert_eq!(
+            detect_platform("chrome.exe", "Naruto Episode 141", "Naruto", ""),
+            ("other_media", "Music")
+        );
     }
 }
