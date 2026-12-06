@@ -3,23 +3,26 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FeatherRPC — Ultra-Lightweight Discord Rich Presence by Kuber Bassi</title>
+  <title>FeatherRPC | Ultra-Lightweight Discord Rich Presence</title>
   <meta name="description" content="FeatherRPC is an ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) for Windows, with a direct ZIP browser companion extension." />
   <meta name="author" content="Kuber Bassi" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#f8fafc" />
   <link rel="canonical" href="https://kuberbassi.github.io/FeatherRPC/" />
+  <link rel="author" href="https://kuberbassi.com" />
+  <link rel="alternate" type="text/plain" title="LLM Summary" href="https://kuberbassi.github.io/FeatherRPC/llms.txt" />
+  <link rel="alternate" type="text/plain" title="Full LLM Reference" href="https://kuberbassi.github.io/FeatherRPC/llms-full.txt" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FeatherRPC" />
-  <meta property="og:title" content="FeatherRPC — Ultra-Lightweight Discord Rich Presence" />
-  <meta property="og:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 1-click self-updates) with direct ZIP browser companion extension." />
+  <meta property="og:title" content="FeatherRPC | Ultra-Lightweight Discord Rich Presence" />
+  <meta property="og:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 1-click self-updates) with a direct ZIP browser companion extension." />
   <meta property="og:url" content="https://kuberbassi.github.io/FeatherRPC/" />
   <meta property="og:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
 
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="FeatherRPC — Ultra-Lightweight Discord Rich Presence" />
-  <meta name="twitter:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU) by Kuber Bassi." />
+  <meta name="twitter:title" content="FeatherRPC | Ultra-Lightweight Discord Rich Presence" />
+  <meta name="twitter:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 100% local)." />
   <meta name="twitter:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
 
   <link rel="icon" type="image/png" href="assets/logo.png" />
@@ -30,6 +33,14 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "name": "FeatherRPC",
+        "url": "https://kuberbassi.github.io/FeatherRPC/",
+        "publisher": {
+          "@id": "https://kuberbassi.com/#person"
+        }
+      },
+      {
         "@type": "SoftwareApplication",
         "name": "FeatherRPC",
         "operatingSystem": "Windows 10, Windows 11",
@@ -39,17 +50,42 @@
         "url": "https://kuberbassi.github.io/FeatherRPC/",
         "downloadUrl": "https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe",
         "codeRepository": "https://github.com/kuberbassi/FeatherRPC",
-        "description": "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) with optional Manifest V3 browser companion.",
+        "description": "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) with optional Manifest V3 browser companion extension.",
         "author": {
-          "@type": "Person",
-          "name": "Kuber Bassi",
-          "url": "https://kuberbassi.com",
-          "email": "mailto:me@kuberbassi.com",
-          "sameAs": [
-            "https://kuberbassi.com",
-            "https://github.com/kuberbassi"
-          ]
+          "@id": "https://kuberbassi.com/#person"
         }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://kuberbassi.com/#person",
+        "name": "Kuber Bassi",
+        "url": "https://kuberbassi.com",
+        "email": "mailto:me@kuberbassi.com",
+        "jobTitle": "Independent Full-Stack Software Engineer",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "New Delhi",
+          "addressCountry": "IN"
+        },
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "Guru Gobind Singh Indraprastha University (GGSIPU)"
+        },
+        "knowsAbout": [
+          "Rust",
+          "Win32",
+          "TypeScript",
+          "React",
+          "Next.js",
+          "Node.js",
+          "Python",
+          "Local-First Software",
+          "Desktop Utilities"
+        ],
+        "sameAs": [
+          "https://kuberbassi.com",
+          "https://github.com/kuberbassi"
+        ]
       }
     ]
   }
@@ -66,7 +102,6 @@
         <div class="nav-links">
           <a class="hide-xs" href="#features">Features</a>
           <a href="#extension">Extension</a>
-          <a class="hide-xs" href="#about">About</a>
           <a class="hide-xs" href="#privacy">Privacy</a>
           <a class="nav-cta" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noopener noreferrer">
             <svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
@@ -129,8 +164,8 @@
                 <img class="rpc-badge" id="rpc-badge" src="assets/platforms/youtube_music.png" alt="Platform badge" />
               </div>
               <div class="rpc-meta">
-                <div class="rpc-title" id="rpc-title">Midnight Feather</div>
-                <div class="rpc-sub" id="rpc-sub">Kuber Bassi &bull; Skyward EP</div>
+                <div class="rpc-title" id="rpc-title">Midnight Horizon</div>
+                <div class="rpc-sub" id="rpc-sub">Night Drive &bull; Single</div>
                 <div class="rpc-bar-wrap">
                   <div class="rpc-bar"><div class="rpc-bar-fill" id="rpc-fill"></div></div>
                   <div class="rpc-times"><span id="rpc-pos">1:42</span><span id="rpc-dur">3:04</span></div>
@@ -180,7 +215,7 @@
 
     <section id="extension">
       <h2 class="section-title">Browser Companion Extension (Direct ZIP)</h2>
-      <p class="section-sub">Install directly via the standalone extension ZIP — no store middleman required. Locally bridges exact titles, artwork, and timestamps to <code>127.0.0.1:46273</code>.</p>
+      <p class="section-sub">Install directly via the standalone extension ZIP with no store middleman. Locally bridges exact titles, artwork, and timestamps to <code>127.0.0.1:46273</code>.</p>
 
       <div class="grid-2">
         <div class="card">
@@ -218,42 +253,6 @@
       </div>
     </section>
 
-    <section id="about">
-      <h2 class="section-title">About the Creator</h2>
-      <p class="section-sub">Crafted by Kuber Bassi — building fast, local-first software that respects system resources and privacy.</p>
-
-      <div class="card about-card">
-        <div>
-          <h3>Kuber Bassi</h3>
-          <p>
-            Independent full-stack software engineer, product builder, guitarist, and music producer based in New Delhi, India (B.Tech CSE, GGSIPU).
-            Focused on lightweight native Windows/Rust utilities and privacy-first web tools — from <strong>FeatherRPC</strong> and <strong>Mimora</strong> (liquid-glass reaction library) to <strong>Savewave</strong>, <strong>Compactor</strong>, <strong>Inkscript</strong>, and <strong>Semester</strong>.
-          </p>
-          <div class="tag-list">
-            <span class="tag">Rust &amp; Win32</span>
-            <span class="tag">TypeScript &amp; React</span>
-            <span class="tag">Local-First Software</span>
-            <span class="tag">New Delhi, India</span>
-          </div>
-        </div>
-
-        <div class="about-links">
-          <a class="btn btn-secondary" href="https://kuberbassi.com" target="_blank" rel="noopener noreferrer">
-            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M3.6 9h16.8" /><path d="M3.6 15h16.8" /><path d="M11.5 3a17 17 0 0 0 0 18" /><path d="M12.5 3a17 17 0 0 1 0 18" /></svg>
-            <span>kuberbassi.com</span>
-          </a>
-          <a class="btn btn-secondary" href="https://github.com/kuberbassi" target="_blank" rel="noopener noreferrer">
-            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
-            <span>github.com/kuberbassi</span>
-          </a>
-          <a class="btn btn-secondary" href="mailto:me@kuberbassi.com">
-            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
-            <span>me@kuberbassi.com</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
     <footer>
       <div class="footer-left">
         <span>&copy; 2026 <a href="https://kuberbassi.com" target="_blank" rel="noopener noreferrer">Kuber Bassi</a></span>
@@ -269,7 +268,6 @@
         </a>
         <a href="https://github.com/kuberbassi/FeatherRPC/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-        <a href="llms.txt">llms.txt</a>
       </div>
     </footer>
   </div>
@@ -278,8 +276,8 @@
     const PRESETS = {
       ytm: {
         verb: "Listening to FeatherRPC",
-        title: "Midnight Feather",
-        sub: "Kuber Bassi • Skyward EP",
+        title: "Midnight Horizon",
+        sub: "Night Drive • Single",
         badge: "assets/platforms/youtube_music.png",
         fill: "56%",
         pos: "1:42",
