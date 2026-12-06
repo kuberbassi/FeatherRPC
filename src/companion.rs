@@ -48,9 +48,20 @@ pub fn start_server(shared: SharedCompanion, wake: WakeSignal) {
             };
             let req = String::from_utf8_lossy(&buf[..n]);
 
-            // Handle CORS preflight
+            // Handle CORS + Private Network Access preflight
             if req.starts_with("OPTIONS ") {
-                let resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n";
+                let resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nAccess-Control-Allow-Private-Network: true\r\nConnection: close\r\n\r\n";
+                let _ = stream.write_all(resp.as_bytes());
+                continue;
+            }
+
+            if req.starts_with("GET /health ") {
+                let body = r#"{"ok":true}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    body.len(),
+                    body
+                );
                 let _ = stream.write_all(resp.as_bytes());
                 continue;
             }

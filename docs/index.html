@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FeatherRPC — Ultra-Lightweight Discord Rich Presence</title>
+  <meta name="description" content="Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, zero idle UI CPU) with Chrome Web Store companion extension." />
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <nav class="nav">
+      <div class="nav-inner">
+        <a class="brand" href="#">
+          <img src="assets/logo.png" alt="FeatherRPC logo" />
+          <span>FeatherRPC</span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#extension">Extension</a>
+          <a href="#privacy">Privacy</a>
+          <a class="nav-cta" href="https://github.com/kuberbassi/FeatherRPC/releases/latest" target="_blank" rel="noreferrer">Download</a>
+        </div>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <div class="pill"><span class="pill-dot"></span>Pure Rust &bull; v1.6.0 &bull; Windows</div>
+        <h1>Rich Presence, <span class="gradient-text">light as a feather.</span></h1>
+        <p class="hero-sub">
+          Show what you're listening to or watching on Discord without Electron bloat.
+          A ~2 MB native Windows tray app with 0% idle UI CPU, working-set trimming, and 1-click updates.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe">Download for Windows</a>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noreferrer">View on GitHub</a>
+        </div>
+
+        <div class="stats-row">
+          <span><strong>~2.0 MB</strong> single binary</span>
+          <span><strong>0%</strong> idle UI CPU</span>
+          <span><strong>100%</strong> local execution</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <img class="plume-backdrop" src="assets/feather-plume.svg" alt="" aria-hidden="true" />
+        <div class="rpc-stage">
+          <div class="platform-tabs" role="tablist" aria-label="Platform preview">
+            <button class="tab-btn active" data-platform="ytm" type="button">
+              <img src="assets/platforms/youtube_music.png" alt="" />YouTube Music
+            </button>
+            <button class="tab-btn" data-platform="netflix" type="button">
+              <img src="assets/platforms/netflix.png" alt="" />Netflix
+            </button>
+            <button class="tab-btn" data-platform="prime" type="button">
+              <img src="assets/platforms/prime_video.png" alt="" />Prime Video
+            </button>
+            <button class="tab-btn" data-platform="hotstar" type="button">
+              <img src="assets/platforms/jiohotstar.png" alt="" />JioHotstar
+            </button>
+          </div>
+
+          <div class="rpc-card">
+            <div class="rpc-header" id="rpc-verb">Listening to FeatherRPC</div>
+            <div class="rpc-body">
+              <div class="rpc-art-wrap">
+                <img class="rpc-art" src="assets/logo.png" alt="Media artwork" />
+                <img class="rpc-badge" id="rpc-badge" src="assets/platforms/youtube_music.png" alt="Platform badge" />
+              </div>
+              <div class="rpc-meta">
+                <div class="rpc-title" id="rpc-title">Midnight Feather</div>
+                <div class="rpc-sub" id="rpc-sub">Kuber &bull; Skyward EP</div>
+                <div class="rpc-bar-wrap">
+                  <div class="rpc-bar"><div class="rpc-bar-fill" id="rpc-fill"></div></div>
+                  <div class="rpc-times"><span id="rpc-pos">1:42</span><span id="rpc-dur">3:04</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section id="features">
+      <h2 class="section-title">Designed to stay invisible</h2>
+      <p class="section-sub">Engineered with Win32 event waits, dirty-checked Discord IPC pipes, and automatic memory trimming.</p>
+
+      <div class="grid-4">
+        <div class="card">
+          <div class="card-icon">⚡</div>
+          <h3>Zero-Wakeup Core</h3>
+          <p>Event-driven Win32 loop and Condvar wakeups keep idle UI CPU at 0% with automatic working-set trimming.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🎵</div>
+          <h3>Rich Media Cards</h3>
+          <p>Live synced progress bars, high-res YouTube Music / YouTube cover art lookup, and platform badges.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔄</div>
+          <h3>1-Click Self-Updater</h3>
+          <p>Checks GitHub releases automatically in the background, verifies PE + SHA-256, and swaps in place.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>Privacy-First</h3>
+          <p>Instant tray Privacy Mode, custom keyword filters in <code>config.toml</code>, and native Spotify/Crunchyroll deferral.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="extension">
+      <h2 class="section-title">FeatherRPC Companion Extension</h2>
+      <p class="section-sub">Manifest V3 browser companion that locally bridges exact streaming titles, artwork, and timestamps to <code>127.0.0.1:46273</code>.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Quick Setup</h3>
+          <ol class="steps">
+            <li><span class="step-num">1</span><span>Download and run <code>feather-rpc.exe</code> on Windows.</span></li>
+            <li><span class="step-num">2</span><span>Install <strong>FeatherRPC Companion</strong> in Chrome or Edge.</span></li>
+            <li><span class="step-num">3</span><span>Play on YouTube Music, Netflix, Prime Video, or JioHotstar — Discord updates automatically.</span></li>
+          </ol>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip">Download Extension ZIP</a>
+        </div>
+
+        <div class="card" id="privacy">
+          <h3>Privacy Policy</h3>
+          <p style="margin-bottom: 10px;">Effective December 6, 2026 &bull; 100% Local Execution</p>
+          <ol class="steps">
+            <li><span class="step-num">✓</span><span>Reads only active media metadata (title, subtitle, artwork URL, playback position) on supported streaming sites.</span></li>
+            <li><span class="step-num">✓</span><span>Sends data exclusively to <code>http://127.0.0.1:46273</code> on your own machine for local Discord Rich Presence.</span></li>
+            <li><span class="step-num">✓</span><span>Zero remote servers, zero analytics, zero cookies, and zero tracking or data sale.</span></li>
+          </ol>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Read Full PRIVACY.md</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>MIT License &copy; 2026 <a href="https://github.com/kuberbassi" target="_blank" rel="noreferrer">kuberbassi</a> &bull; <a href="https://github.com/kuberbassi/FeatherRPC/releases" target="_blank" rel="noreferrer">Releases</a> &bull; <a href="https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a></p>
+    </footer>
+  </div>
+
+  <script>
+    const PRESETS = {
+      ytm: {
+        verb: "Listening to FeatherRPC",
+        title: "Midnight Feather",
+        sub: "Kuber • Skyward EP",
+        badge: "assets/platforms/youtube_music.png",
+        fill: "56%",
+        pos: "1:42",
+        dur: "3:04"
+      },
+      netflix: {
+        verb: "Watching FeatherRPC",
+        title: "Arcane",
+        sub: "S2:E7 • Watching on Netflix",
+        badge: "assets/platforms/netflix.png",
+        fill: "41%",
+        pos: "17:20",
+        dur: "42:10"
+      },
+      prime: {
+        verb: "Watching FeatherRPC",
+        title: "Fallout",
+        sub: "The End • Watching on Prime Video",
+        badge: "assets/platforms/prime_video.png",
+        fill: "68%",
+        pos: "38:15",
+        dur: "56:00"
+      },
+      hotstar: {
+        verb: "Watching FeatherRPC",
+        title: "Live Match Highlights",
+        sub: "Watching on JioHotstar",
+        badge: "assets/platforms/jiohotstar.png",
+        fill: "74%",
+        pos: "12:08",
+        dur: "16:25"
+      }
+    };
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const p = PRESETS[btn.dataset.platform];
+        document.getElementById("rpc-verb").textContent = p.verb;
+        document.getElementById("rpc-title").textContent = p.title;
+        document.getElementById("rpc-sub").textContent = p.sub;
+        document.getElementById("rpc-badge").src = p.badge;
+        document.getElementById("rpc-fill").style.width = p.fill;
+        document.getElementById("rpc-pos").textContent = p.pos;
+        document.getElementById("rpc-dur").textContent = p.dur;
+      });
+    });
+  </script>
+</body>
+</html>

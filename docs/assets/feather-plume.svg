@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <defs>
+    <linearGradient id="wingLight" x1="40" y1="280" x2="275" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a5f3fc"/>
+    </linearGradient>
+    <linearGradient id="halo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#f0f9ff"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#0284c7" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <circle cx="160" cy="160" r="132" fill="url(#halo)" stroke="#bae6fd" stroke-width="1.5"/>
+  <circle cx="160" cy="160" r="108" stroke="#7dd3fc" stroke-opacity="0.45" stroke-dasharray="5 7" stroke-width="1.2"/>
+
+  <!-- Geometric feather matching FeatherRPC mark -->
+  <g filter="url(#softShadow)">
+    <path d="M236 68C174 71 118 112 95 174l-30 86 23-13 23-61c41-5 79-28 102-64l-28 3 18-18c18-13 28-26 33-39z" fill="url(#wingLight)"/>
+    <path d="M68 258C98 175 154 106 232 71" stroke="#ffffff" stroke-opacity="0.65" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Synced audio pulse bars -->
+  <rect x="184" y="198" width="14" height="44" rx="7" fill="#0284c7" opacity="0.88"/>
+  <rect x="208" y="176" width="14" height="66" rx="7" fill="#38bdf8"/>
+  <rect x="232" y="208" width="14" height="34" rx="7" fill="#7dd3fc"/>
+</svg>

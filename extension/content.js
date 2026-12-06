@@ -1,5 +1,4 @@
 (() => {
-  const ENDPOINT = "http://127.0.0.1:46273/update";
   let lastReportedPlaying = false;
   let lastKey = "";
   let lastSentAt = 0;
@@ -13,6 +12,26 @@
     if (h.includes("primevideo.com") || h.includes("amazon.")) return "Prime Video";
     if (h.includes("hotstar.com")) return "JioHotstar";
     return "Media";
+  }
+
+  function sendRelay(payload, keepalive = false) {
+    try {
+      chrome.runtime.sendMessage({ type: "FEATHER_UPDATE", payload, keepalive }, () => {
+        void chrome.runtime.lastError;
+      });
+    } catch (_) {}
+  }
+
+  function postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs) {
+    sendRelay({
+      platform,
+      title,
+      subtitle,
+      artwork_url: artworkUrl,
+      is_playing: isPlaying,
+      position_secs: positionSecs,
+      duration_secs: durationSecs
+    });
   }
 
   function scrape() {
@@ -64,6 +83,7 @@
       if (lastReportedPlaying) {
         postUpdate(platform, "", "", null, false, null, null);
         lastReportedPlaying = false;
+        lastKey = "";
       }
       return;
     }
@@ -106,34 +126,20 @@
     lastPos = positionSecs;
   }
 
-  function postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs) {
-    fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        platform,
-        title,
-        subtitle,
-        artwork_url: artworkUrl,
-        is_playing: isPlaying,
-        position_secs: positionSecs,
-        duration_secs: durationSecs
-      })
-    }).catch(() => {});
-  }
-
   window.addEventListener("pagehide", () => {
     if (!lastReportedPlaying) return;
-    const idleUpdate = JSON.stringify({
-      platform: detectPlatform(),
-      title: "",
-      subtitle: "",
-      artwork_url: null,
-      is_playing: false,
-      position_secs: null,
-      duration_secs: null
-    });
-    navigator.sendBeacon(ENDPOINT, new Blob([idleUpdate], { type: "text/plain;charset=UTF-8" }));
+    sendRelay(
+      {
+        platform: detectPlatform(),
+        title: "",
+        subtitle: "",
+        artwork_url: null,
+        is_playing: false,
+        position_secs: null,
+        duration_secs: null
+      },
+      true
+    );
     lastReportedPlaying = false;
   });
 
