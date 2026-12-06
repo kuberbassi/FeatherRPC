@@ -1,22 +1,34 @@
 use serde_json::{json, Value};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const RECONNECT_BACKOFF: Duration = Duration::from_secs(5);
 
 pub struct DiscordIpc {
     app_id: String,
     pipe: Option<File>,
+    last_connect_attempt: Option<Instant>,
 }
 
 impl DiscordIpc {
     pub fn new(app_id: String) -> Self {
-        Self { app_id, pipe: None }
+        Self {
+            app_id,
+            pipe: None,
+            last_connect_attempt: None,
+        }
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.pipe.is_some()
     }
 
     pub fn set_app_id(&mut self, app_id: String) {
         if self.app_id != app_id {
             self.app_id = app_id;
             self.pipe = None;
+            self.last_connect_attempt = None;
         }
     }
 
@@ -24,6 +36,13 @@ impl DiscordIpc {
         if self.pipe.is_some() {
             return true;
         }
+        if let Some(last) = self.last_connect_attempt {
+            if last.elapsed() < RECONNECT_BACKOFF {
+                return false;
+            }
+        }
+        self.last_connect_attempt = Some(Instant::now());
+
         for i in 0..10 {
             let path = format!(r"\\.\pipe\discord-ipc-{i}");
             if let Ok(mut file) = OpenOptions::new().read(true).write(true).open(&path) {
@@ -73,9 +92,9 @@ impl DiscordIpc {
         small_text: Option<&str>,
         start_ts: Option<u64>,
         end_ts: Option<u64>,
-    ) {
+    ) -> bool {
         if !self.connect() {
-            return;
+            return false;
         }
         let pid = std::process::id();
         let nonce = SystemTime::now()
@@ -127,8 +146,11 @@ impl DiscordIpc {
         if let Some(file) = self.pipe.as_mut() {
             if Self::send_frame(file, 1, &payload).is_err() || Self::read_frame(file).is_err() {
                 self.pipe = None;
+                return false;
             }
+            return true;
         }
+        false
     }
 
     pub fn clear_activity(&mut self) {

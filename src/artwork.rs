@@ -1,8 +1,19 @@
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
+use std::time::Duration;
 
 static CACHE: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+static HTTP_AGENT: OnceLock<ureq::Agent> = OnceLock::new();
+
+fn http_agent() -> &'static ureq::Agent {
+    HTTP_AGENT.get_or_init(|| {
+        ureq::AgentBuilder::new()
+            .timeout_connect(Duration::from_secs(4))
+            .timeout(Duration::from_secs(5))
+            .build()
+    })
+}
 
 pub const FALLBACK_COVER_URL: &str =
     "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/logo.png";
@@ -22,7 +33,7 @@ fn upgrade_thumbnail(url: &str) -> String {
             if let Some(vid) = rest.split('/').next() {
                 if vid.len() == 11 {
                     let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
-                    if ureq::head(&maxres).call().is_ok() {
+                    if http_agent().head(&maxres).call().is_ok() {
                         return maxres;
                     }
                     return format!("https://i.ytimg.com/vi/{vid}/mqdefault.jpg");
@@ -52,7 +63,8 @@ fn search_yt_music(query: &str) -> Option<String> {
         "query": query
     });
 
-    let resp = ureq::post("https://music.youtube.com/youtubei/v1/search")
+    let resp = http_agent()
+        .post("https://music.youtube.com/youtubei/v1/search")
         .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
         .set("Content-Type", "application/json")
         .send_json(body)
@@ -121,7 +133,8 @@ fn search_youtube_web(query: &str) -> Option<String> {
         "query": query
     });
 
-    let resp = ureq::post("https://www.youtube.com/youtubei/v1/search")
+    let resp = http_agent()
+        .post("https://www.youtube.com/youtubei/v1/search")
         .set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
         .set("Content-Type", "application/json")
         .send_json(body)
@@ -130,7 +143,7 @@ fn search_youtube_web(query: &str) -> Option<String> {
     let root: Value = resp.into_json().ok()?;
     let vid = find_first_video_id(&root)?;
     let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
-    if ureq::head(&maxres).call().is_ok() {
+    if http_agent().head(&maxres).call().is_ok() {
         Some(maxres)
     } else {
         Some(format!("https://i.ytimg.com/vi/{vid}/mqdefault.jpg"))
@@ -159,8 +172,10 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
 
     let mut guard = CACHE.lock().unwrap();
     let map = guard.get_or_insert_with(HashMap::new);
-    if map.len() > 200 {
-        map.clear();
+    if map.len() >= 200 {
+        if let Some(evict_key) = map.keys().next().cloned() {
+            map.remove(&evict_key);
+        }
     }
     map.insert(key, art.clone());
     art

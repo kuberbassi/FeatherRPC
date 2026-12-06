@@ -44,7 +44,7 @@ flowchart LR
 
 ## Quick Start
 
-1. Download **`FeatherRPC-v1.0.0-Windows.zip`** (or standalone **`feather-rpc.exe`**) from [Releases](https://github.com/kuberbassi/FeatherRPC/releases).
+1. Download **`FeatherRPC-v1.5.0-Windows.zip`** (or standalone **`feather-rpc.exe`**) from [Releases](https://github.com/kuberbassi/FeatherRPC/releases).
 2. Run `feather-rpc.exe`. It sits quietly in your Windows system tray.
 3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Run on Startup**, **Config**, or **Check for Updates**.
 

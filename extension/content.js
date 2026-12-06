@@ -1,6 +1,10 @@
 (() => {
   const ENDPOINT = "http://127.0.0.1:46273/update";
   let lastReportedPlaying = false;
+  let lastKey = "";
+  let lastSentAt = 0;
+  let lastPos = null;
+  const HEARTBEAT_MS = 5000;
 
   function detectPlatform() {
     const h = location.hostname;
@@ -77,8 +81,29 @@
     }
 
     if (!isPlaying && !lastReportedPlaying) return;
+
+    const now = Date.now();
+    const key = `${platform}|${title}|${subtitle}|${artworkUrl || ""}|${isPlaying}`;
+    const expectedPos = lastPos !== null && isPlaying ? lastPos + (now - lastSentAt) / 1000 : null;
+    const seeked =
+      positionSecs !== null &&
+      expectedPos !== null &&
+      Math.abs(positionSecs - expectedPos) > 3;
+
+    if (
+      key === lastKey &&
+      !seeked &&
+      isPlaying &&
+      now - lastSentAt < HEARTBEAT_MS
+    ) {
+      return;
+    }
+
     postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs);
     lastReportedPlaying = isPlaying;
+    lastKey = key;
+    lastSentAt = now;
+    lastPos = positionSecs;
   }
 
   function postUpdate(platform, title, subtitle, artworkUrl, isPlaying, positionSecs, durationSecs) {

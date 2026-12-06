@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use std::io::{Read, Write};
 use std::net::TcpListener;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 #[derive(Debug, Clone, Deserialize)]
@@ -23,7 +23,17 @@ pub struct CompanionState {
 
 pub type SharedCompanion = Arc<Mutex<Option<CompanionState>>>;
 
-pub fn start_server(shared: SharedCompanion) {
+pub type WakeSignal = Arc<(Mutex<bool>, Condvar)>;
+
+pub fn notify_wake(wake: &WakeSignal) {
+    let (lock, cvar) = &**wake;
+    if let Ok(mut pending) = lock.lock() {
+        *pending = true;
+        cvar.notify_one();
+    }
+}
+
+pub fn start_server(shared: SharedCompanion, wake: WakeSignal) {
     std::thread::spawn(move || {
         let Ok(listener) = TcpListener::bind("127.0.0.1:46273") else {
             return;
@@ -31,6 +41,7 @@ pub fn start_server(shared: SharedCompanion) {
         for stream in listener.incoming().flatten() {
             let mut stream = stream;
             let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+            let _ = stream.set_nodelay(true);
             let mut buf = [0u8; 8192];
             let Ok(n) = stream.read(&mut buf) else {
                 continue;
@@ -56,6 +67,7 @@ pub fn start_server(shared: SharedCompanion) {
                             data: payload,
                             updated_at: Instant::now(),
                         });
+                        notify_wake(&wake);
                     }
                 }
             }

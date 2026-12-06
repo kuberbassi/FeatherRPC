@@ -8,24 +8,35 @@ mod media;
 mod startup;
 mod updater;
 
-use companion::{start_server, SharedCompanion};
-use config::{load_or_init, reset_to_defaults, save, Config};
+use companion::{notify_wake, start_server, SharedCompanion, WakeSignal};
+use config::{load_or_init, reset_to_defaults, save};
 use discord::DiscordIpc;
 use media::{poll_media, MediaState};
 use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tray_icon::{Icon, TrayIconBuilder};
 use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
-use windows::core::PCSTR;
+use windows::core::{w, PCSTR};
+use windows::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
+};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
+use windows::Win32::System::Threading::{
+    CreateEventW, CreateMutexW, GetCurrentProcess, SetEvent, SetProcessWorkingSetSize, INFINITE,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW, PeekMessageW, TranslateMessage, MSG, PM_REMOVE, WM_QUIT,
+    DispatchMessageW, MsgWaitForMultipleObjectsEx, PeekMessageW, TranslateMessage, MSG,
+    MWMO_INPUTAVAILABLE, PM_REMOVE, QS_ALLINPUT, WM_QUIT,
 };
 
 const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
-const MEDIA_POLL_INTERVAL: Duration = Duration::from_secs(1);
+const PLAYING_POLL_INTERVAL: Duration = Duration::from_secs(2);
+const IDLE_POLL_INTERVAL: Duration = Duration::from_secs(4);
 
 fn enable_dark_mode() {
     unsafe {
@@ -53,20 +64,139 @@ fn load_tray_icon() -> Icon {
     Icon::from_rgba(img.into_raw(), w, h).expect("Failed to create tray icon")
 }
 
-fn kill_existing_instances() {
-    use std::os::windows::process::CommandExt;
-    let pid = std::process::id();
-    let _ = std::process::Command::new("taskkill")
-        .args(["/F", "/FI", &format!("PID ne {pid}"), "/IM", "feather-rpc.exe"])
-        .creation_flags(0x08000000)
-        .output();
+fn trim_working_set() {
+    unsafe {
+        let _ = SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+    }
+}
+
+struct OwnedHandle(HANDLE);
+
+impl Drop for OwnedHandle {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = CloseHandle(self.0);
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct UiWake(usize);
+
+impl UiWake {
+    fn signal(self) {
+        if self.0 != 0 {
+            unsafe {
+                let _ = SetEvent(HANDLE(self.0 as *mut _));
+            }
+        }
+    }
+}
+
+fn other_instance_running() -> bool {
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+            return false;
+        };
+        let _snap_guard = OwnedHandle(snap);
+        let self_pid = std::process::id();
+        let mut pe = PROCESSENTRY32W {
+            dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        if Process32FirstW(snap, &mut pe).is_ok() {
+            loop {
+                if pe.th32ProcessID != self_pid {
+                    let len = pe
+                        .szExeFile
+                        .iter()
+                        .position(|&c| c == 0)
+                        .unwrap_or(pe.szExeFile.len());
+                    let name = String::from_utf16_lossy(&pe.szExeFile[..len]);
+                    if name.eq_ignore_ascii_case("feather-rpc.exe") {
+                        return true;
+                    }
+                }
+                if Process32NextW(snap, &mut pe).is_err() {
+                    break;
+                }
+            }
+        }
+        false
+    }
+}
+
+fn ensure_single_instance() -> Option<OwnedHandle> {
+    unsafe {
+        let handle = CreateMutexW(None, false, w!("Local\\FeatherRPC_SingleInstance")).ok();
+        let needs_kill = GetLastError() == ERROR_ALREADY_EXISTS || other_instance_running();
+        if needs_kill {
+            use std::os::windows::process::CommandExt;
+            let pid = std::process::id();
+            let _ = std::process::Command::new("taskkill")
+                .args(["/F", "/FI", &format!("PID ne {pid}"), "/IM", "feather-rpc.exe"])
+                .creation_flags(0x08000000)
+                .output();
+        }
+        handle.map(OwnedHandle)
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+struct SentActivity {
+    app_id: String,
+    details: String,
+    state: String,
+    activity_type: u8,
+    large_image: String,
+    large_text: String,
+    small_image: String,
+    small_text: String,
+    start_ts: Option<u64>,
+    end_ts: Option<u64>,
+}
+
+fn ts_close(a: Option<u64>, b: Option<u64>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(x), Some(y)) => x.abs_diff(y) <= 2,
+        _ => false,
+    }
+}
+
+impl SentActivity {
+    fn matches_approx(&self, other: &Self) -> bool {
+        self.app_id == other.app_id
+            && self.details == other.details
+            && self.state == other.state
+            && self.activity_type == other.activity_type
+            && self.large_image == other.large_image
+            && self.large_text == other.large_text
+            && self.small_image == other.small_image
+            && self.small_text == other.small_text
+            && ts_close(self.start_ts, other.start_ts)
+            && ts_close(self.end_ts, other.end_ts)
+    }
+}
+
+fn wait_for_next_tick(wake: &WakeSignal, timeout: Duration) {
+    let (lock, cvar) = &**wake;
+    if let Ok(mut pending) = lock.lock() {
+        if !*pending {
+            let (mut guard, _) = cvar.wait_timeout(pending, timeout).unwrap_or_else(|e| e.into_inner());
+            *guard = false;
+        } else {
+            *pending = false;
+        }
+    }
 }
 
 fn main() {
-    kill_existing_instances();
+    let _instance_mutex = ensure_single_instance();
     enable_dark_mode();
     let (initial_cfg, _warn) = load_or_init();
     let cfg = Arc::new(Mutex::new(initial_cfg));
+    let cfg_version = Arc::new(AtomicU64::new(1));
 
     // Build tray menu
     let menu = Menu::new();
@@ -131,30 +261,40 @@ fn main() {
 
     // Start local Browser Companion HTTP server (127.0.0.1:46273)
     let shared_companion: SharedCompanion = Arc::new(Mutex::new(None));
-    start_server(Arc::clone(&shared_companion));
+    let wake_signal: WakeSignal = Arc::new((Mutex::new(false), Condvar::new()));
+    start_server(Arc::clone(&shared_companion), Arc::clone(&wake_signal));
 
     // Background media + Discord RPC loop
     let running = Arc::new(AtomicBool::new(true));
     let bg_running = Arc::clone(&running);
     let bg_cfg = Arc::clone(&cfg);
+    let bg_cfg_ver = Arc::clone(&cfg_version);
     let bg_companion = Arc::clone(&shared_companion);
+    let bg_wake = Arc::clone(&wake_signal);
     let bg_handle = std::thread::spawn(move || {
-        let app_id = bg_cfg.lock().unwrap().general.discord_app_id.clone();
-        let mut ipc = DiscordIpc::new(app_id);
+        let mut snapshot = bg_cfg.lock().unwrap().clone();
+        let mut seen_cfg_ver = bg_cfg_ver.load(Ordering::Acquire);
+        let mut ipc = DiscordIpc::new(snapshot.general.discord_app_id.clone());
         let mut media_manager = None;
         let mut last_state = MediaState::Idle;
         let mut track_start_ts: Option<u64> = None;
         let mut activity_active = false;
+        let mut last_sent: Option<SentActivity> = None;
 
         while bg_running.load(Ordering::Relaxed) {
-            let snapshot: Config = bg_cfg.lock().unwrap().clone();
-            ipc.set_app_id(snapshot.general.discord_app_id.clone());
+            let cur_ver = bg_cfg_ver.load(Ordering::Acquire);
+            if cur_ver != seen_cfg_ver {
+                snapshot = bg_cfg.lock().unwrap().clone();
+                seen_cfg_ver = cur_ver;
+                ipc.set_app_id(snapshot.general.discord_app_id.clone());
+                last_sent = None;
+            }
 
-            // Prefer fresh Browser Companion data (within 5s) if available
+            // Prefer fresh Browser Companion data (within 10s) if available
             let companion_state = {
                 let guard = bg_companion.lock().unwrap();
                 guard.as_ref().and_then(|st| {
-                    if st.updated_at.elapsed() < Duration::from_secs(5) {
+                    if st.updated_at.elapsed() < Duration::from_secs(10) {
                         Some(st.data.clone())
                     } else {
                         None
@@ -167,10 +307,12 @@ fn main() {
                     if activity_active {
                         ipc.clear_activity();
                         activity_active = false;
+                        last_sent = None;
+                        trim_working_set();
                     }
                     last_state = MediaState::Idle;
                     track_start_ts = None;
-                    std::thread::sleep(MEDIA_POLL_INTERVAL);
+                    wait_for_next_tick(&bg_wake, IDLE_POLL_INTERVAL);
                     continue;
                 }
 
@@ -202,7 +344,7 @@ fn main() {
                     } else {
                         custom_id.to_string()
                     };
-                    ipc.set_app_id(target_app_id);
+                    ipc.set_app_id(target_app_id.clone());
 
                     let activity_type = if matches!(
                         comp.platform.as_str(),
@@ -240,35 +382,58 @@ fn main() {
                         .as_deref()
                         .or(fallback_art.as_deref())
                         .unwrap_or(artwork::FALLBACK_COVER_URL);
-                    ipc.set_activity(
-                        &comp.title,
-                        &comp.subtitle,
+
+                    let candidate = SentActivity {
+                        app_id: target_app_id,
+                        details: comp.title.clone(),
+                        state: comp.subtitle.clone(),
                         activity_type,
-                        Some(large_img),
-                        Some(&comp.platform),
-                        Some(icon_url),
-                        Some(&comp.platform),
+                        large_image: large_img.to_string(),
+                        large_text: comp.platform.clone(),
+                        small_image: icon_url.to_string(),
+                        small_text: comp.platform.clone(),
                         start_ts,
                         end_ts,
-                    );
-                    activity_active = true;
+                    };
+
+                    let needs_send = !ipc.is_connected()
+                        || last_sent.as_ref().is_none_or(|prev| !prev.matches_approx(&candidate));
+
+                    if needs_send
+                        && ipc.set_activity(
+                            &candidate.details,
+                            &candidate.state,
+                            candidate.activity_type,
+                            Some(&candidate.large_image),
+                            Some(&candidate.large_text),
+                            Some(&candidate.small_image),
+                            Some(&candidate.small_text),
+                            candidate.start_ts,
+                            candidate.end_ts,
+                        )
+                    {
+                        last_sent = Some(candidate);
+                        activity_active = true;
+                    }
                     last_state = MediaState::Idle;
-                    std::thread::sleep(MEDIA_POLL_INTERVAL);
+                    wait_for_next_tick(&bg_wake, PLAYING_POLL_INTERVAL);
                     continue;
                 } else {
                     if activity_active {
                         ipc.clear_activity();
                         activity_active = false;
+                        last_sent = None;
+                        trim_working_set();
                     }
                     last_state = MediaState::Idle;
                     track_start_ts = None;
-                    std::thread::sleep(MEDIA_POLL_INTERVAL);
+                    wait_for_next_tick(&bg_wake, IDLE_POLL_INTERVAL);
                     continue;
                 }
             }
 
             let current = poll_media(&snapshot, &mut media_manager);
-            match &current {
+            let next_wait = match &current {
                 MediaState::Playing {
                     platform_key,
                     platform,
@@ -292,7 +457,7 @@ fn main() {
                     } else {
                         custom_id.to_string()
                     };
-                    ipc.set_app_id(target_app_id);
+                    ipc.set_app_id(target_app_id.clone());
 
                     let now_secs = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
@@ -322,35 +487,65 @@ fn main() {
                     };
                     let icon_url = artwork::platform_icon_url(platform);
                     let large_img = art_url.as_deref().unwrap_or(artwork::FALLBACK_COVER_URL);
-                    ipc.set_activity(
-                        details,
-                        state,
-                        *activity_type,
-                        Some(large_img),
-                        Some(platform),
-                        Some(icon_url),
-                        Some(platform),
+
+                    let candidate = SentActivity {
+                        app_id: target_app_id,
+                        details: details.clone(),
+                        state: state.clone(),
+                        activity_type: *activity_type,
+                        large_image: large_img.to_string(),
+                        large_text: (*platform).to_string(),
+                        small_image: icon_url.to_string(),
+                        small_text: (*platform).to_string(),
                         start_ts,
                         end_ts,
-                    );
-                    activity_active = true;
+                    };
+
+                    let needs_send = !ipc.is_connected()
+                        || last_sent.as_ref().is_none_or(|prev| !prev.matches_approx(&candidate));
+
+                    if needs_send
+                        && ipc.set_activity(
+                            &candidate.details,
+                            &candidate.state,
+                            candidate.activity_type,
+                            Some(&candidate.large_image),
+                            Some(&candidate.large_text),
+                            Some(&candidate.small_image),
+                            Some(&candidate.small_text),
+                            candidate.start_ts,
+                            candidate.end_ts,
+                        )
+                    {
+                        last_sent = Some(candidate);
+                        activity_active = true;
+                    }
+                    PLAYING_POLL_INTERVAL
                 }
                 MediaState::Hidden(_) | MediaState::Idle => {
                     if activity_active {
                         ipc.clear_activity();
                         activity_active = false;
+                        last_sent = None;
                         track_start_ts = None;
+                        trim_working_set();
                     }
+                    IDLE_POLL_INTERVAL
                 }
-            }
+            };
             last_state = current;
-            std::thread::sleep(MEDIA_POLL_INTERVAL);
+            wait_for_next_tick(&bg_wake, next_wait);
         }
         ipc.clear_activity();
     });
 
+    let ui_event = unsafe { CreateEventW(None, false, false, None).expect("Failed to create UI wake event") };
+    let _ui_event_guard = OwnedHandle(ui_event);
+    let ui_wake = UiWake(ui_event.0 as usize);
+    let update_in_flight = Arc::new(AtomicBool::new(false));
+
     // Startup update check
-    let (update_tx, update_rx) = mpsc::channel::<String>();
+    let (update_tx, update_rx) = mpsc::channel::<(UpdateStatus, bool)>();
     let startup_repo = {
         let c = cfg.lock().unwrap();
         if c.updater.check_on_startup {
@@ -360,21 +555,36 @@ fn main() {
         }
     };
     if let Some(repo) = startup_repo {
+        let tx = update_tx.clone();
         std::thread::spawn(move || {
-            if let UpdateStatus::Available { version, .. } = check_for_updates(&repo) {
-                let _ = update_tx.send(version);
+            let status = check_for_updates(&repo);
+            if matches!(status, UpdateStatus::Available { .. }) {
+                let _ = tx.send((status, false));
+                ui_wake.signal();
             }
+            trim_working_set();
         });
     }
 
-    // Main Win32 + tray menu event loop
-    let rx = MenuEvent::receiver();
+    // Forward tray menu events to wake MsgWaitForMultipleObjectsEx immediately (0% idle CPU)
+    let (menu_tx, menu_rx) = mpsc::channel::<MenuEvent>();
+    MenuEvent::set_event_handler(Some(move |event| {
+        let _ = menu_tx.send(event);
+        ui_wake.signal();
+    }));
+
+    // Trim initial startup working set (PNG decoder, uxtheme, tray init)
+    trim_working_set();
+
+    // Main event-driven Win32 + tray menu loop (0 wakeups/sec when idle, modal-loop safe)
     unsafe {
         let mut msg = MSG::default();
+        let handles = [ui_event];
         loop {
             while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                 if msg.message == WM_QUIT {
                     running.store(false, Ordering::Relaxed);
+                    notify_wake(&wake_signal);
                     let _ = bg_handle.join();
                     return;
                 }
@@ -382,14 +592,29 @@ fn main() {
                 DispatchMessageW(&msg);
             }
 
-            if let Ok(version) = update_rx.try_recv() {
-                update_item.set_text(format!("Update Available (v{version})"));
+            while let Ok((status, open_url)) = update_rx.try_recv() {
+                update_in_flight.store(false, Ordering::Relaxed);
+                match status {
+                    UpdateStatus::Available { version, url } => {
+                        update_item.set_text(format!("Update Available (v{version})"));
+                        if open_url {
+                            let _ = open::that(url);
+                        }
+                    }
+                    UpdateStatus::UpToDate => {
+                        update_item.set_text("Up to Date");
+                    }
+                    UpdateStatus::Error => {
+                        update_item.set_text("Update Check Failed");
+                    }
+                }
             }
 
-            while let Ok(event) = rx.try_recv() {
+            while let Ok(event) = menu_rx.try_recv() {
                 let id = event.id;
                 if id == quit_item.id() {
                     running.store(false, Ordering::Relaxed);
+                    notify_wake(&wake_signal);
                     let _ = bg_handle.join();
                     return;
                 } else if id == github_item.id() {
@@ -406,6 +631,8 @@ fn main() {
                     jh_item.set_checked(new_cfg.platforms.jiohotstar);
                     om_item.set_checked(new_cfg.platforms.other_media);
                     *cfg.lock().unwrap() = new_cfg;
+                    cfg_version.fetch_add(1, Ordering::Release);
+                    notify_wake(&wake_signal);
                 } else if id == reset_cfg_item.id() {
                     if let Ok(new_cfg) = reset_to_defaults() {
                         privacy_item.set_checked(new_cfg.general.privacy_mode);
@@ -416,20 +643,25 @@ fn main() {
                         jh_item.set_checked(new_cfg.platforms.jiohotstar);
                         om_item.set_checked(new_cfg.platforms.other_media);
                         *cfg.lock().unwrap() = new_cfg;
+                        cfg_version.fetch_add(1, Ordering::Release);
+                        notify_wake(&wake_signal);
                     }
                 } else if id == update_item.id() {
-                    let repo = cfg.lock().unwrap().updater.repo.clone();
-                    match check_for_updates(&repo) {
-                        UpdateStatus::Available { url, version } => {
-                            update_item.set_text(format!("Update Available (v{version})"));
-                            let _ = open::that(url);
-                        }
-                        UpdateStatus::UpToDate => {
-                            update_item.set_text("Up to Date");
-                        }
-                        UpdateStatus::Error => {
-                            update_item.set_text("Update Check Failed");
-                        }
+                    if update_in_flight
+                        .compare_exchange(false, true, Ordering::SeqCst, Ordering::Relaxed)
+                        .is_ok()
+                    {
+                        let repo = cfg.lock().unwrap().updater.repo.clone();
+                        let tx = update_tx.clone();
+                        let inflight = Arc::clone(&update_in_flight);
+                        update_item.set_text("Checking for Updates...");
+                        std::thread::spawn(move || {
+                            let status = check_for_updates(&repo);
+                            inflight.store(false, Ordering::Relaxed);
+                            let _ = tx.send((status, true));
+                            ui_wake.signal();
+                            trim_working_set();
+                        });
                     }
                 } else {
                     let mut c = cfg.lock().unwrap();
@@ -451,10 +683,21 @@ fn main() {
                         c.platforms.other_media = om_item.is_checked();
                     }
                     let _ = save(&c);
+                    cfg_version.fetch_add(1, Ordering::Release);
+                    notify_wake(&wake_signal);
                 }
             }
 
-            std::thread::sleep(Duration::from_millis(50));
+            let wait_res = MsgWaitForMultipleObjectsEx(
+                Some(&handles),
+                INFINITE,
+                QS_ALLINPUT,
+                MWMO_INPUTAVAILABLE,
+            );
+            if wait_res == WAIT_OBJECT_0 {
+                // Event signaled; loop drains update_rx / menu_rx cleanly
+                continue;
+            }
         }
     }
 }
