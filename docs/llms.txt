@@ -1,0 +1,24 @@
+# FeatherRPC
+
+> Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB Windows binary, 0% idle UI CPU) with a direct-ZIP Manifest V3 browser companion extension.
+
+- **Latest Release:** v1.6.0
+- **Author:** Kuber Bassi ([kuberbassi.com](https://kuberbassi.com), [github.com/kuberbassi](https://github.com/kuberbassi), me@kuberbassi.com)
+- **License:** MIT
+- **Homepage:** https://kuberbassi.github.io/FeatherRPC/
+- **Repository:** https://github.com/kuberbassi/FeatherRPC
+
+## Key Capabilities
+- Pure Rust native Windows tray app with `MsgWaitForMultipleObjectsEx` event-driven UI loop (0 wakeups/sec when idle).
+- Win32 `SetProcessWorkingSetSize` memory trimming and dirty-checked Discord named-pipe IPC (`\\.\pipe\discord-ipc-0..9`).
+- Reads Windows GlobalSystemMediaTransportControls (GSMTC) and optionally receives richer browser metadata over loopback `http://127.0.0.1:46273`.
+- Supports YouTube Music, Netflix, Prime Video, JioHotstar, and general media players while deferring native Discord integrations (Spotify, Crunchyroll).
+- Built-in periodic GitHub updater with semver comparison, PE `MZ` + SHA-256 verification, and 1-click in-place self-replacement.
+- 100% local execution with Privacy Mode and keyword filtering.
+
+## Downloads & Docs
+- [Windows Executable (feather-rpc.exe)](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe)
+- [Browser Companion Extension ZIP](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip)
+- [Full Technical Reference (llms-full.txt)](https://kuberbassi.github.io/FeatherRPC/llms-full.txt)
+- [Privacy Policy](https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md)
+- [Changelog](https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md)

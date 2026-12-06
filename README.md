@@ -2,6 +2,7 @@
   <img src="assets/logo.png" alt="FeatherRPC Logo" width="120" height="120" />
   <h1>FeatherRPC</h1>
   <p><strong>Ultra-lightweight, privacy-first Discord Rich Presence client in Rust.</strong></p>
+  <p><a href="https://kuberbassi.github.io/FeatherRPC/">Website</a> &bull; <a href="https://github.com/kuberbassi/FeatherRPC/releases">Releases</a> &bull; <a href="PRIVACY.md">Privacy Policy</a></p>
 
   <p>
     <a href="https://github.com/kuberbassi/FeatherRPC/releases"><img src="https://img.shields.io/github/v/release/kuberbassi/FeatherRPC?style=flat-square&color=38bdf8" alt="Release"></a>
@@ -73,4 +74,4 @@ Output binary: `target/release/feather-rpc.exe`
 
 ## License
 
-[MIT](LICENSE) © 2026 [kuberbassi](https://github.com/kuberbassi)
+[MIT](LICENSE) © 2026 [Kuber Bassi](https://kuberbassi.com) &bull; [me@kuberbassi.com](mailto:me@kuberbassi.com)

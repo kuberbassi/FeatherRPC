@@ -3,40 +3,97 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FeatherRPC — Ultra-Lightweight Discord Rich Presence</title>
-  <meta name="description" content="Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, zero idle UI CPU) with Chrome Web Store companion extension." />
+  <title>FeatherRPC — Ultra-Lightweight Discord Rich Presence by Kuber Bassi</title>
+  <meta name="description" content="FeatherRPC is an ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) for Windows, with a direct ZIP browser companion extension." />
+  <meta name="author" content="Kuber Bassi" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#f8fafc" />
+  <link rel="canonical" href="https://kuberbassi.github.io/FeatherRPC/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FeatherRPC" />
+  <meta property="og:title" content="FeatherRPC — Ultra-Lightweight Discord Rich Presence" />
+  <meta property="og:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 1-click self-updates) with direct ZIP browser companion extension." />
+  <meta property="og:url" content="https://kuberbassi.github.io/FeatherRPC/" />
+  <meta property="og:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="FeatherRPC — Ultra-Lightweight Discord Rich Presence" />
+  <meta name="twitter:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU) by Kuber Bassi." />
+  <meta name="twitter:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
+
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="stylesheet" href="styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "FeatherRPC",
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "UtilitiesApplication",
+        "softwareVersion": "1.6.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://kuberbassi.github.io/FeatherRPC/",
+        "downloadUrl": "https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe",
+        "codeRepository": "https://github.com/kuberbassi/FeatherRPC",
+        "description": "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) with optional Manifest V3 browser companion.",
+        "author": {
+          "@type": "Person",
+          "name": "Kuber Bassi",
+          "url": "https://kuberbassi.com",
+          "email": "mailto:me@kuberbassi.com",
+          "sameAs": [
+            "https://kuberbassi.com",
+            "https://github.com/kuberbassi"
+          ]
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div class="container">
-    <nav class="nav">
+    <nav class="nav" aria-label="Primary navigation">
       <div class="nav-inner">
         <a class="brand" href="#">
           <img src="assets/logo.png" alt="FeatherRPC logo" />
           <span>FeatherRPC</span>
         </a>
         <div class="nav-links">
-          <a href="#features">Features</a>
+          <a class="hide-xs" href="#features">Features</a>
           <a href="#extension">Extension</a>
-          <a href="#privacy">Privacy</a>
-          <a class="nav-cta" href="https://github.com/kuberbassi/FeatherRPC/releases/latest" target="_blank" rel="noreferrer">Download</a>
+          <a class="hide-xs" href="#about">About</a>
+          <a class="hide-xs" href="#privacy">Privacy</a>
+          <a class="nav-cta" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noopener noreferrer">
+            <svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+            <span>GitHub</span>
+          </a>
         </div>
       </div>
     </nav>
 
     <header class="hero">
       <div>
-        <div class="pill"><span class="pill-dot"></span>Pure Rust &bull; v1.6.0 &bull; Windows</div>
+        <div class="pill"><span class="pill-dot"></span>Pure Rust &bull; v1.6.0 &bull; Windows 11</div>
         <h1>Rich Presence, <span class="gradient-text">light as a feather.</span></h1>
         <p class="hero-sub">
           Show what you're listening to or watching on Discord without Electron bloat.
-          A ~2 MB native Windows tray app with 0% idle UI CPU, working-set trimming, and 1-click updates.
+          A ~2 MB native Windows tray app with 0% idle UI CPU, working-set memory trimming, and 1-click updates.
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe">Download for Windows</a>
-          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noreferrer">View on GitHub</a>
+          <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe">
+            <svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3V3zm9.5 0H21v8.5h-8.5V3zM3 12.5h8.5V21H3v-8.5zm9.5 0H21V21h-8.5v-8.5z"/></svg>
+            <span>Download for Windows</span>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noopener noreferrer">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+            <span>View on GitHub</span>
+          </a>
         </div>
 
         <div class="stats-row">
@@ -73,7 +130,7 @@
               </div>
               <div class="rpc-meta">
                 <div class="rpc-title" id="rpc-title">Midnight Feather</div>
-                <div class="rpc-sub" id="rpc-sub">Kuber &bull; Skyward EP</div>
+                <div class="rpc-sub" id="rpc-sub">Kuber Bassi &bull; Skyward EP</div>
                 <div class="rpc-bar-wrap">
                   <div class="rpc-bar"><div class="rpc-bar-fill" id="rpc-fill"></div></div>
                   <div class="rpc-times"><span id="rpc-pos">1:42</span><span id="rpc-dur">3:04</span></div>
@@ -87,26 +144,34 @@
 
     <section id="features">
       <h2 class="section-title">Designed to stay invisible</h2>
-      <p class="section-sub">Engineered with Win32 event waits, dirty-checked Discord IPC pipes, and automatic memory trimming.</p>
+      <p class="section-sub">Engineered with Win32 event waits, dirty-checked Discord IPC pipes, and automatic working-set memory trimming.</p>
 
       <div class="grid-4">
         <div class="card">
-          <div class="card-icon">⚡</div>
+          <div class="card-icon" aria-hidden="true">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg>
+          </div>
           <h3>Zero-Wakeup Core</h3>
           <p>Event-driven Win32 loop and Condvar wakeups keep idle UI CPU at 0% with automatic working-set trimming.</p>
         </div>
         <div class="card">
-          <div class="card-icon">🎵</div>
+          <div class="card-icon" aria-hidden="true">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M9 17v-13h10v13" /><path d="M9 8h10" /></svg>
+          </div>
           <h3>Rich Media Cards</h3>
           <p>Live synced progress bars, high-res YouTube Music / YouTube cover art lookup, and platform badges.</p>
         </div>
         <div class="card">
-          <div class="card-icon">🔄</div>
+          <div class="card-icon" aria-hidden="true">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
+          </div>
           <h3>1-Click Self-Updater</h3>
           <p>Checks GitHub releases automatically in the background, verifies PE + SHA-256, and swaps in place.</p>
         </div>
         <div class="card">
-          <div class="card-icon">🛡️</div>
+          <div class="card-icon" aria-hidden="true">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg>
+          </div>
           <h3>Privacy-First</h3>
           <p>Instant tray Privacy Mode, custom keyword filters in <code>config.toml</code>, and native Spotify/Crunchyroll deferral.</p>
         </div>
@@ -114,35 +179,98 @@
     </section>
 
     <section id="extension">
-      <h2 class="section-title">FeatherRPC Companion Extension</h2>
-      <p class="section-sub">Manifest V3 browser companion that locally bridges exact streaming titles, artwork, and timestamps to <code>127.0.0.1:46273</code>.</p>
+      <h2 class="section-title">Browser Companion Extension (Direct ZIP)</h2>
+      <p class="section-sub">Install directly via the standalone extension ZIP — no store middleman required. Locally bridges exact titles, artwork, and timestamps to <code>127.0.0.1:46273</code>.</p>
 
       <div class="grid-2">
         <div class="card">
-          <h3>Quick Setup</h3>
+          <h3>Install Extension in 3 Steps</h3>
           <ol class="steps">
-            <li><span class="step-num">1</span><span>Download and run <code>feather-rpc.exe</code> on Windows.</span></li>
-            <li><span class="step-num">2</span><span>Install <strong>FeatherRPC Companion</strong> in Chrome or Edge.</span></li>
-            <li><span class="step-num">3</span><span>Play on YouTube Music, Netflix, Prime Video, or JioHotstar — Discord updates automatically.</span></li>
+            <li><span class="step-num">1</span><span>Download and unzip <code>FeatherRPC-Browser-Extension.zip</code> (and run <code>feather-rpc.exe</code> on Windows).</span></li>
+            <li><span class="step-num">2</span><span>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable <strong>Developer mode</strong>.</span></li>
+            <li><span class="step-num">3</span><span>Click <strong>Load unpacked</strong> and select the unzipped folder. Play on YouTube Music, Netflix, Prime Video, or JioHotstar.</span></li>
           </ol>
-          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip">Download Extension ZIP</a>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip">
+              <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
+              <span>Download Extension ZIP</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/tree/main/extension" target="_blank" rel="noopener noreferrer">
+              <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+              <span>Extension Source</span>
+            </a>
+          </div>
         </div>
 
         <div class="card" id="privacy">
           <h3>Privacy Policy</h3>
           <p style="margin-bottom: 10px;">Effective December 6, 2026 &bull; 100% Local Execution</p>
           <ol class="steps">
-            <li><span class="step-num">✓</span><span>Reads only active media metadata (title, subtitle, artwork URL, playback position) on supported streaming sites.</span></li>
-            <li><span class="step-num">✓</span><span>Sends data exclusively to <code>http://127.0.0.1:46273</code> on your own machine for local Discord Rich Presence.</span></li>
-            <li><span class="step-num">✓</span><span>Zero remote servers, zero analytics, zero cookies, and zero tracking or data sale.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Reads only active media metadata (title, subtitle, artwork URL, playback position) on supported streaming sites.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Sends data exclusively to <code>http://127.0.0.1:46273</code> on your own machine for local Discord Rich Presence.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Zero remote servers, zero analytics, zero cookies, and zero tracking or data sale.</span></li>
           </ol>
-          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noreferrer">Read Full PRIVACY.md</a>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><path d="M9 17h6" /><path d="M9 13h6" /></svg>
+            <span>Read Full PRIVACY.md</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <h2 class="section-title">About the Creator</h2>
+      <p class="section-sub">Crafted by Kuber Bassi — building fast, local-first software that respects system resources and privacy.</p>
+
+      <div class="card about-card">
+        <div>
+          <h3>Kuber Bassi</h3>
+          <p>
+            Independent full-stack software engineer, product builder, guitarist, and music producer based in New Delhi, India (B.Tech CSE, GGSIPU).
+            Focused on lightweight native Windows/Rust utilities and privacy-first web tools — from <strong>FeatherRPC</strong> and <strong>Mimora</strong> (liquid-glass reaction library) to <strong>Savewave</strong>, <strong>Compactor</strong>, <strong>Inkscript</strong>, and <strong>Semester</strong>.
+          </p>
+          <div class="tag-list">
+            <span class="tag">Rust &amp; Win32</span>
+            <span class="tag">TypeScript &amp; React</span>
+            <span class="tag">Local-First Software</span>
+            <span class="tag">New Delhi, India</span>
+          </div>
+        </div>
+
+        <div class="about-links">
+          <a class="btn btn-secondary" href="https://kuberbassi.com" target="_blank" rel="noopener noreferrer">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M3.6 9h16.8" /><path d="M3.6 15h16.8" /><path d="M11.5 3a17 17 0 0 0 0 18" /><path d="M12.5 3a17 17 0 0 1 0 18" /></svg>
+            <span>kuberbassi.com</span>
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/kuberbassi" target="_blank" rel="noopener noreferrer">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+            <span>github.com/kuberbassi</span>
+          </a>
+          <a class="btn btn-secondary" href="mailto:me@kuberbassi.com">
+            <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
+            <span>me@kuberbassi.com</span>
+          </a>
         </div>
       </div>
     </section>
 
     <footer>
-      <p>MIT License &copy; 2026 <a href="https://github.com/kuberbassi" target="_blank" rel="noreferrer">kuberbassi</a> &bull; <a href="https://github.com/kuberbassi/FeatherRPC/releases" target="_blank" rel="noreferrer">Releases</a> &bull; <a href="https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a></p>
+      <div class="footer-left">
+        <span>&copy; 2026 <a href="https://kuberbassi.com" target="_blank" rel="noopener noreferrer">Kuber Bassi</a></span>
+        <a href="mailto:me@kuberbassi.com">
+          <svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" /><path d="M3 7l9 6l9 -6" /></svg>
+          <span>me@kuberbassi.com</span>
+        </a>
+      </div>
+      <div class="footer-right">
+        <a href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noopener noreferrer">
+          <svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" /></svg>
+          <span>GitHub</span>
+        </a>
+        <a href="https://github.com/kuberbassi/FeatherRPC/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="llms.txt">llms.txt</a>
+      </div>
     </footer>
   </div>
 
@@ -151,7 +279,7 @@
       ytm: {
         verb: "Listening to FeatherRPC",
         title: "Midnight Feather",
-        sub: "Kuber • Skyward EP",
+        sub: "Kuber Bassi • Skyward EP",
         badge: "assets/platforms/youtube_music.png",
         fill: "56%",
         pos: "1:42",

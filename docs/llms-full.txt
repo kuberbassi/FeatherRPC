@@ -1,0 +1,86 @@
+# FeatherRPC — Full Reference
+
+> Ultra-lightweight, privacy-first Discord Rich Presence client written in Rust for Windows 10/11, paired with a standalone Manifest V3 browser companion extension installed directly via ZIP.
+
+## Project Metadata
+- **Name:** FeatherRPC
+- **Version:** 1.6.0
+- **License:** MIT
+- **Homepage:** https://kuberbassi.github.io/FeatherRPC/
+- **GitHub Repository:** https://github.com/kuberbassi/FeatherRPC
+- **Releases:** https://github.com/kuberbassi/FeatherRPC/releases
+- **Windows Binary:** https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe
+- **Windows Bundle ZIP:** https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-v1.6.0-Windows.zip
+- **Browser Extension ZIP:** https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip
+
+## About the Creator
+- **Name:** Kuber Bassi
+- **Website:** https://kuberbassi.com
+- **Email:** me@kuberbassi.com
+- **GitHub:** https://github.com/kuberbassi
+- **Location:** New Delhi, India (B.Tech CSE, GGSIPU)
+- **Bio:** Independent full-stack software engineer, product builder, guitarist, and music producer focused on fast, local-first software and privacy-respecting desktop/browser utilities including FeatherRPC, Mimora, Savewave, Compactor, Inkscript, and Semester.
+
+## Architecture & Source Modules
+- `src/main.rs`:
+  - Single-instance lock via `CreateMutexW("Local\\FeatherRPC_SingleInstance")` + `CreateToolhelp32Snapshot` fallback for legacy versions, spawning `taskkill` only when another `feather-rpc.exe` is detected.
+  - Event-driven Win32 UI loop using `CreateEventW` + `MsgWaitForMultipleObjectsEx(..., QS_ALLINPUT, MWMO_INPUTAVAILABLE)` so idle UI CPU stays at 0% and modal `TrackPopupMenu` loops never lose wakeups.
+  - Working-set memory trimming via `SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX)` after startup, update checks, and idle transitions.
+  - Background media/Discord RPC thread woken immediately via `Condvar` (`WakeSignal`) on companion updates or config changes, polling every 2s when playing and 4s when idle.
+  - `SentActivity` diffing skips redundant Discord IPC `SET_ACTIVITY` pipe writes when metadata is unchanged and timestamps stay within 2s.
+  - Periodic background updater checking GitHub 5s after startup (with 60s offline retries) and every 4 hours thereafter.
+- `src/media.rs`:
+  - Polls Windows `GlobalSystemMediaTransportControlsSessionManager` (GSMTC), computes live track position from `Position + (now - LastUpdatedTime)`, filters keywords/platforms, and defers configured apps (`spotify`, `crunchyroll`) and generic browser sessions.
+- `src/companion.rs`:
+  - Loopback-only HTTP server on `127.0.0.1:46273` accepting `POST /update`, `GET /health` (`{"ok":true}`), and CORS/Private Network Access `OPTIONS` preflight.
+  - Enforces `https://` artwork URLs (<= 512 chars) and notifies `WakeSignal` immediately.
+- `src/discord.rs`:
+  - Pure-Rust Discord named-pipe IPC client (`\\.\pipe\discord-ipc-0..9`) with a 5-second reconnect backoff when Discord is closed.
+- `src/artwork.rs`:
+  - Reuses a shared `OnceLock<ureq::Agent>` (4s connect, 5s request timeout) to query YouTube Music / YouTube InnerTube search endpoints for high-resolution square cover art, backed by a bounded 200-entry in-memory cache.
+- `src/updater.rs`:
+  - Semantic version comparison (`is_newer_version`), strict download URL allowlist (`https://github.com/<repo>/releases/download/` or `https://objects.githubusercontent.com/`), PE `MZ` header + SHA-256 verification, atomic in-place `.exe` swap via `.exe.old` with rollback on spawn failure, and startup `.old`/`.part` cleanup.
+- `src/startup.rs`:
+  - Manages `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\FeatherRPC` directly via Win32 Registry APIs (`RegOpenKeyExW`, `RegQueryValueExW`, `RegSetValueExW`, `RegDeleteValueW`) with zero subprocess spawns.
+- `src/config.rs`:
+  - Stores `config.toml` via `directories::ProjectDirs`, auto-backs up valid configs to `config.toml.bak`, and supports 1-click Reset to Defaults.
+
+## Configuration (`config.toml`)
+```toml
+[general]
+privacy_mode = false
+show_timestamps = true
+defer_apps = ["spotify", "crunchyroll"]
+
+[privacy]
+hide_keywords = ["incognito", "inprivate", "private", "password"]
+
+[platforms]
+youtube_music = true
+netflix = true
+prime_video = true
+jiohotstar = true
+other_media = true
+
+[app_ids]
+youtube_music = ""
+netflix = ""
+prime_video = ""
+jiohotstar = ""
+
+[updater]
+repo = "kuberbassi/FeatherRPC"
+check_on_startup = true
+auto_install = false
+```
+
+## Browser Companion Extension (`extension/`)
+- **Manifest V3** (`extension/manifest.json`) with `16x16`, `48x48`, `128x128` icons, status popup (`popup.html` / `popup.js`), MV3 service worker (`background.js`), and content script (`content.js`).
+- **Supported Origins:** `music.youtube.com`, `www.netflix.com`, `www.primevideo.com`, `www.amazon.com/*/video/*`, `www.hotstar.com`, `www.jiohotstar.com`.
+- **Direct Installation:** Download `FeatherRPC-Browser-Extension.zip`, extract, open `chrome://extensions` or `edge://extensions`, enable Developer mode, and click Load unpacked.
+- **Deduplication:** Sends updates only on track/state change, seeks > 3s, `pagehide`, or 5s heartbeat while playing.
+
+## Privacy Policy
+- FeatherRPC and FeatherRPC Companion operate 100% locally.
+- Media metadata is sent strictly to `http://127.0.0.1:46273` on the local machine for local Discord Rich Presence.
+- Zero external telemetry servers, analytics, cookies, or data sharing.
