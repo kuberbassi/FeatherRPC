@@ -25,7 +25,7 @@
 | **Spotify-Level Cards** | Live synced progress bar, high-res album art, and platform badges |
 | **Privacy-First** | 1-click Privacy Mode, keyword filters, and 100% local execution |
 | **Bulletproof Config** | Auto-backups (`config.toml.bak`), safe fallback on errors, 1-click tray reset |
-| **GitHub Updater** | Checks `kuberbassi/FeatherRPC` releases directly from the tray |
+| **GitHub Updater** | Auto-checks releases periodically, updates tray status/tooltip, and supports 1-click (or `auto_install`) in-place self-updates |
 
 ---
 
@@ -44,7 +44,7 @@ flowchart LR
 
 ## Quick Start
 
-1. Download **`FeatherRPC-v1.5.0-Windows.zip`** (or standalone **`feather-rpc.exe`**) from [Releases](https://github.com/kuberbassi/FeatherRPC/releases).
+1. Download **`FeatherRPC-v1.6.0-Windows.zip`** (or standalone **`feather-rpc.exe`**) from [Releases](https://github.com/kuberbassi/FeatherRPC/releases).
 2. Run `feather-rpc.exe`. It sits quietly in your Windows system tray.
 3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Run on Startup**, **Config**, or **Check for Updates**.
 

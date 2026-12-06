@@ -1,6 +1,6 @@
 [package]
 name = "feather-rpc"
-version = "1.5.0"
+version = "1.6.0"
 edition = "2021"
 authors = ["kuberbassi"]
 description = "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust."
@@ -14,6 +14,7 @@ muda = "0.15"
 open = "5"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 toml = "0.8"
 tray-icon = "0.19"
 ureq = { version = "2", features = ["json"] }

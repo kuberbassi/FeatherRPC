@@ -17,7 +17,10 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tray_icon::{Icon, TrayIconBuilder};
-use updater::{check_for_updates, UpdateStatus, CURRENT_VERSION};
+use updater::{
+    check_for_updates, cleanup_old_binary, download_and_apply_update, UpdateInfo, UpdateStatus,
+    CURRENT_VERSION,
+};
 use windows::core::{w, PCSTR};
 use windows::Win32::Foundation::{
     CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, HANDLE, WAIT_OBJECT_0,
@@ -37,6 +40,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
 const PLAYING_POLL_INTERVAL: Duration = Duration::from_secs(2);
 const IDLE_POLL_INTERVAL: Duration = Duration::from_secs(4);
+const UPDATE_CHECK_INTERVAL: Duration = Duration::from_secs(4 * 3600);
+const UPDATE_RETRY_INTERVAL: Duration = Duration::from_secs(60);
 
 fn enable_dark_mode() {
     unsafe {
@@ -191,8 +196,34 @@ fn wait_for_next_tick(wake: &WakeSignal, timeout: Duration) {
     }
 }
 
+enum UpdateMsg {
+    Checked { status: UpdateStatus, install_if_available: bool },
+    InstallSucceeded,
+    InstallFailed(UpdateInfo),
+}
+
+fn spawn_install(
+    repo: String,
+    info: UpdateInfo,
+    tx: mpsc::Sender<UpdateMsg>,
+    inflight: Arc<AtomicBool>,
+    ui_wake: UiWake,
+) {
+    std::thread::spawn(move || {
+        let msg = match download_and_apply_update(&repo, &info) {
+            Ok(()) => UpdateMsg::InstallSucceeded,
+            Err(_) => UpdateMsg::InstallFailed(info),
+        };
+        inflight.store(false, Ordering::Relaxed);
+        let _ = tx.send(msg);
+        ui_wake.signal();
+        trim_working_set();
+    });
+}
+
 fn main() {
     let _instance_mutex = ensure_single_instance();
+    cleanup_old_binary();
     enable_dark_mode();
     let (initial_cfg, _warn) = load_or_init();
     let cfg = Arc::new(Mutex::new(initial_cfg));
@@ -252,9 +283,9 @@ fn main() {
         &quit_item,
     ]);
 
-    let _tray_icon = TrayIconBuilder::new()
+    let tray_icon = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("FeatherRPC - Lightweight Discord Rich Presence")
+        .with_tooltip(format!("FeatherRPC v{CURRENT_VERSION} - Lightweight Discord Rich Presence"))
         .with_icon(load_tray_icon())
         .build()
         .expect("Failed to create tray icon");
@@ -543,28 +574,64 @@ fn main() {
     let _ui_event_guard = OwnedHandle(ui_event);
     let ui_wake = UiWake(ui_event.0 as usize);
     let update_in_flight = Arc::new(AtomicBool::new(false));
+    let mut available_update: Option<UpdateInfo> = None;
 
-    // Startup update check
-    let (update_tx, update_rx) = mpsc::channel::<(UpdateStatus, bool)>();
-    let startup_repo = {
-        let c = cfg.lock().unwrap();
-        if c.updater.check_on_startup {
-            Some(c.updater.repo.clone())
-        } else {
-            None
+    // Periodic background update checker (checks at startup + every 4h, retries on offline boot)
+    let (update_tx, update_rx) = mpsc::channel::<UpdateMsg>();
+    let update_wake: WakeSignal = Arc::new((Mutex::new(false), Condvar::new()));
+    let upd_running = Arc::clone(&running);
+    let upd_cfg = Arc::clone(&cfg);
+    let upd_wake = Arc::clone(&update_wake);
+    let upd_tx = update_tx.clone();
+    let upd_handle = std::thread::spawn(move || {
+        // Brief startup delay so networking/Wi-Fi is ready on boot
+        wait_for_next_tick(&upd_wake, Duration::from_secs(5));
+        let mut retries_left: u8 = 3;
+
+        while upd_running.load(Ordering::Relaxed) {
+            let (check_enabled, auto_install, repo) = {
+                let c = upd_cfg.lock().unwrap();
+                (
+                    c.updater.check_on_startup,
+                    c.updater.auto_install,
+                    c.updater.repo.clone(),
+                )
+            };
+
+            let next_wait = if check_enabled {
+                match check_for_updates(&repo) {
+                    UpdateStatus::Available(info) => {
+                        retries_left = 0;
+                        let _ = upd_tx.send(UpdateMsg::Checked {
+                            status: UpdateStatus::Available(info),
+                            install_if_available: auto_install,
+                        });
+                        ui_wake.signal();
+                        trim_working_set();
+                        UPDATE_CHECK_INTERVAL
+                    }
+                    UpdateStatus::UpToDate => {
+                        retries_left = 0;
+                        trim_working_set();
+                        UPDATE_CHECK_INTERVAL
+                    }
+                    UpdateStatus::Error => {
+                        trim_working_set();
+                        if retries_left > 0 {
+                            retries_left -= 1;
+                            UPDATE_RETRY_INTERVAL
+                        } else {
+                            UPDATE_CHECK_INTERVAL
+                        }
+                    }
+                }
+            } else {
+                UPDATE_CHECK_INTERVAL
+            };
+
+            wait_for_next_tick(&upd_wake, next_wait);
         }
-    };
-    if let Some(repo) = startup_repo {
-        let tx = update_tx.clone();
-        std::thread::spawn(move || {
-            let status = check_for_updates(&repo);
-            if matches!(status, UpdateStatus::Available { .. }) {
-                let _ = tx.send((status, false));
-                ui_wake.signal();
-            }
-            trim_working_set();
-        });
-    }
+    });
 
     // Forward tray menu events to wake MsgWaitForMultipleObjectsEx immediately (0% idle CPU)
     let (menu_tx, menu_rx) = mpsc::channel::<MenuEvent>();
@@ -585,27 +652,75 @@ fn main() {
                 if msg.message == WM_QUIT {
                     running.store(false, Ordering::Relaxed);
                     notify_wake(&wake_signal);
+                    notify_wake(&update_wake);
                     let _ = bg_handle.join();
+                    let _ = upd_handle.join();
                     return;
                 }
                 let _ = TranslateMessage(&msg);
                 DispatchMessageW(&msg);
             }
 
-            while let Ok((status, open_url)) = update_rx.try_recv() {
-                update_in_flight.store(false, Ordering::Relaxed);
-                match status {
-                    UpdateStatus::Available { version, url } => {
-                        update_item.set_text(format!("Update Available (v{version})"));
-                        if open_url {
-                            let _ = open::that(url);
+            while let Ok(umsg) = update_rx.try_recv() {
+                match umsg {
+                    UpdateMsg::Checked {
+                        status,
+                        install_if_available,
+                    } => {
+                        update_in_flight.store(false, Ordering::Relaxed);
+                        match status {
+                            UpdateStatus::Available(info) => {
+                                let ver = info.version.clone();
+                                available_update = Some(info.clone());
+                                let _ = tray_icon.set_tooltip(Some(format!(
+                                    "FeatherRPC v{CURRENT_VERSION} — Update v{ver} available"
+                                )));
+                                if install_if_available
+                                    && update_in_flight
+                                        .compare_exchange(
+                                            false,
+                                            true,
+                                            Ordering::SeqCst,
+                                            Ordering::Relaxed,
+                                        )
+                                        .is_ok()
+                                {
+                                    update_item.set_text(format!("Installing v{ver}..."));
+                                    let repo = cfg.lock().unwrap().updater.repo.clone();
+                                    spawn_install(
+                                        repo,
+                                        info,
+                                        update_tx.clone(),
+                                        Arc::clone(&update_in_flight),
+                                        ui_wake,
+                                    );
+                                } else {
+                                    update_item.set_text(format!(
+                                        "Install Update (v{ver})"
+                                    ));
+                                }
+                            }
+                            UpdateStatus::UpToDate => {
+                                available_update = None;
+                                update_item.set_text("Up to Date");
+                            }
+                            UpdateStatus::Error => {
+                                update_item.set_text("Update Check Failed");
+                            }
                         }
                     }
-                    UpdateStatus::UpToDate => {
-                        update_item.set_text("Up to Date");
+                    UpdateMsg::InstallSucceeded => {
+                        // New binary has already been spawned; shut down cleanly to hand over.
+                        running.store(false, Ordering::Relaxed);
+                        notify_wake(&wake_signal);
+                        notify_wake(&update_wake);
+                        let _ = bg_handle.join();
+                        let _ = upd_handle.join();
+                        return;
                     }
-                    UpdateStatus::Error => {
-                        update_item.set_text("Update Check Failed");
+                    UpdateMsg::InstallFailed(info) => {
+                        update_item.set_text(format!("Install Update (v{})", info.version));
+                        let _ = open::that(&info.url);
                     }
                 }
             }
@@ -615,7 +730,9 @@ fn main() {
                 if id == quit_item.id() {
                     running.store(false, Ordering::Relaxed);
                     notify_wake(&wake_signal);
+                    notify_wake(&update_wake);
                     let _ = bg_handle.join();
+                    let _ = upd_handle.join();
                     return;
                 } else if id == github_item.id() {
                     let _ = open::that(REPO_URL);
@@ -633,6 +750,7 @@ fn main() {
                     *cfg.lock().unwrap() = new_cfg;
                     cfg_version.fetch_add(1, Ordering::Release);
                     notify_wake(&wake_signal);
+                    notify_wake(&update_wake);
                 } else if id == reset_cfg_item.id() {
                     if let Ok(new_cfg) = reset_to_defaults() {
                         privacy_item.set_checked(new_cfg.general.privacy_mode);
@@ -645,6 +763,7 @@ fn main() {
                         *cfg.lock().unwrap() = new_cfg;
                         cfg_version.fetch_add(1, Ordering::Release);
                         notify_wake(&wake_signal);
+                        notify_wake(&update_wake);
                     }
                 } else if id == update_item.id() {
                     if update_in_flight
@@ -652,16 +771,30 @@ fn main() {
                         .is_ok()
                     {
                         let repo = cfg.lock().unwrap().updater.repo.clone();
-                        let tx = update_tx.clone();
-                        let inflight = Arc::clone(&update_in_flight);
-                        update_item.set_text("Checking for Updates...");
-                        std::thread::spawn(move || {
-                            let status = check_for_updates(&repo);
-                            inflight.store(false, Ordering::Relaxed);
-                            let _ = tx.send((status, true));
-                            ui_wake.signal();
-                            trim_working_set();
-                        });
+                        if let Some(info) = available_update.clone() {
+                            update_item.set_text(format!("Installing v{}...", info.version));
+                            spawn_install(
+                                repo,
+                                info,
+                                update_tx.clone(),
+                                Arc::clone(&update_in_flight),
+                                ui_wake,
+                            );
+                        } else {
+                            let tx = update_tx.clone();
+                            let inflight = Arc::clone(&update_in_flight);
+                            update_item.set_text("Checking for Updates...");
+                            std::thread::spawn(move || {
+                                let status = check_for_updates(&repo);
+                                inflight.store(false, Ordering::Relaxed);
+                                let _ = tx.send(UpdateMsg::Checked {
+                                    status,
+                                    install_if_available: true,
+                                });
+                                ui_wake.signal();
+                                trim_working_set();
+                            });
+                        }
                     }
                 } else {
                     let mut c = cfg.lock().unwrap();

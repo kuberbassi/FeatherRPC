@@ -37,6 +37,7 @@ jiohotstar = ""
 [updater]
 repo = "kuberbassi/FeatherRPC"
 check_on_startup = true
+auto_install = false
 "#;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -88,6 +89,7 @@ pub struct PlatformsConfig {
 pub struct UpdaterConfig {
     pub repo: String,
     pub check_on_startup: bool,
+    pub auto_install: bool,
 }
 
 impl Default for Config {
@@ -143,6 +145,7 @@ impl Default for UpdaterConfig {
         Self {
             repo: "kuberbassi/FeatherRPC".to_string(),
             check_on_startup: true,
+            auto_install: false,
         }
     }
 }

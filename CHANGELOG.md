@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.6.0 (2026-12-06)
+
+### Auto-Updater Overhaul (Mimora-Inspired)
+- **Periodic background update checks:** Automatically checks GitHub releases 5 seconds after startup (with 60s offline retry) and every 4 hours thereafter, updating the tray menu to **`Install Update (vX.Y.Z)`** and the tray tooltip automatically without requiring a manual click.
+- **1-click in-place self-updater:** Clicking **Install Update** downloads `feather-rpc.exe` directly from the verified GitHub release asset URL (`github.com/<repo>/releases/download/` or `objects.githubusercontent.com`), validates Windows PE `MZ` magic bytes and SHA-256 digest (when provided), atomically swaps the running binary, relaunches, and cleans up `.exe.old` on next boot (falling back to the browser release page on permission errors).
+- **Semver comparison & optional `auto_install`:** Uses proper semantic version comparison (`is_newer_version`) instead of string inequality, and adds `[updater] auto_install = false` in `config.toml` for users who want silent automatic self-updates.
+
 ## v1.5.0 (2026-12-06)
 
 ### Performance & Resource Efficiency
