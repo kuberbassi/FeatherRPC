@@ -437,6 +437,16 @@ section {
   gap: 16px;
 }
 
+.grid-2 .card {
+  display: flex;
+  flex-direction: column;
+}
+
+.grid-2 .card-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
 .card {
   background: var(--surface);
   backdrop-filter: blur(12px);
