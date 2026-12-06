@@ -580,7 +580,21 @@ footer a:hover {
   .nav-links a:not(.nav-cta) { font-size: 12.5px; }
   .grid-4 { grid-template-columns: 1fr; }
   .plume-backdrop { display: none; }
-  footer { flex-direction: column; align-items: flex-start; }
+  footer {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 26px 0 38px;
+    gap: 10px;
+  }
+  .footer-left,
+  .footer-right {
+    justify-content: center;
+    gap: 8px 18px;
+  }
+  footer a {
+    min-height: 32px;
+  }
 }
 
 @media (max-width: 440px) {
