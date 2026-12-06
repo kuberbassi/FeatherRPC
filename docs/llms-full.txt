@@ -3,10 +3,10 @@
 > Ultra-lightweight, privacy-first Discord Rich Presence client in Rust for Windows 10 and Windows 11, paired with a standalone Manifest V3 browser companion extension installed via ZIP.
 
 ## Canonical URLs
-- Website: https://kuberbassi.github.io/FeatherRPC/
-- Sitemap: https://kuberbassi.github.io/FeatherRPC/sitemap.xml
-- Robots: https://kuberbassi.github.io/FeatherRPC/robots.txt
-- LLM Summary: https://kuberbassi.github.io/FeatherRPC/llms.txt
+- Website: https://feather.kuberbassi.com/
+- Sitemap: https://feather.kuberbassi.com/sitemap.xml
+- Robots: https://feather.kuberbassi.com/robots.txt
+- LLM Summary: https://feather.kuberbassi.com/llms.txt
 - GitHub Repository: https://github.com/kuberbassi/FeatherRPC
 - Releases: https://github.com/kuberbassi/FeatherRPC/releases
 - Windows Executable: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe

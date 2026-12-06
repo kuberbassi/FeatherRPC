@@ -4,9 +4,9 @@
 
 - Latest Release: v1.6.0
 - License: MIT
-- Website: https://kuberbassi.github.io/FeatherRPC/
+- Website: https://feather.kuberbassi.com/
 - Repository: https://github.com/kuberbassi/FeatherRPC
-- Full Reference: https://kuberbassi.github.io/FeatherRPC/llms-full.txt
+- Full Reference: https://feather.kuberbassi.com/llms-full.txt
 
 ## Summary
 - Native Windows 10/11 system tray app built in pure Rust (`feather-rpc.exe`, ~2 MB) with zero Electron or Chromium overhead.
@@ -21,7 +21,7 @@
 - [Browser Companion Extension ZIP](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip): Direct ZIP for Chrome and Edge (`Load unpacked`).
 
 ## Website Pages & Policies
-- [Landing Page](https://kuberbassi.github.io/FeatherRPC/): Product overview, interactive Discord card preview, installation steps, and privacy summary.
+- [Landing Page](https://feather.kuberbassi.com/): Product overview, interactive Discord card preview, installation steps, and privacy summary.
 - [Privacy Policy](https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md): Zero remote servers, zero telemetry, loopback-only data flow.
 - [Changelog](https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md): Release history for v1.0.0, v1.5.0, and v1.6.0.
 

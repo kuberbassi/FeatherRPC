@@ -22,6 +22,6 @@ Allow: /
 User-agent: Google-Extended
 Allow: /
 
-Sitemap: https://kuberbassi.github.io/FeatherRPC/sitemap.xml
-# LLM Context: https://kuberbassi.github.io/FeatherRPC/llms.txt
-# Full LLM Reference: https://kuberbassi.github.io/FeatherRPC/llms-full.txt
+Sitemap: https://feather.kuberbassi.com/sitemap.xml
+# LLM Context: https://feather.kuberbassi.com/llms.txt
+# Full LLM Reference: https://feather.kuberbassi.com/llms-full.txt
