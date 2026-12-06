@@ -9,7 +9,7 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
     <img src="https://img.shields.io/badge/platform-Windows-0f172a?style=flat-square" alt="Windows">
     <img src="https://img.shields.io/badge/built%20with-Rust-orange?style=flat-square" alt="Rust">
-    <img src="https://img.shields.io/badge/size-~1.8%20MB-22c55e?style=flat-square" alt="Binary Size">
+    <img src="https://img.shields.io/badge/size-~2.0%20MB-22c55e?style=flat-square" alt="Binary Size">
   </p>
 </div>
 
@@ -19,7 +19,8 @@
 
 | Feature | What It Does |
 | :--- | :--- |
-| **Ultra-Light Core** | Pure Rust binary (~1.8 MB), ~3 MB RAM, zero Electron/Chromium bloat |
+| **Ultra-Light Core** | Pure Rust binary (~2.0 MB), event-driven 0% idle UI CPU, zero Electron/Chromium bloat |
+| **Memory Trimming** | Automatically trims Windows working-set memory after startup, updates, and idle transitions |
 | **Tray-Only UI** | Dark-mode native Windows tray menu with zero background windows |
 | **Plug & Play** | Download and run immediately with zero Discord Developer setup |
 | **Multi-Activity Friendly** | Skips Spotify and Crunchyroll so Discord's built-in connections & games show alongside FeatherRPC |
@@ -34,8 +35,8 @@
 
 ```mermaid
 flowchart LR
-    A["Windows Media (GSMTC)<br/>YT Music, Netflix, Prime, Hotstar"] --> C["FeatherRPC Core (Rust)<br/>Privacy + Platform Filter"]
-    B["Optional Browser Extension<br/>127.0.0.1:46273"] -.->|Richer Metadata| C
+    A["Desktop Media Apps (GSMTC)<br/>Standalone Players"] --> C["FeatherRPC Core (Rust)<br/>Privacy + Platform Filter"]
+    B["Browser Companion Extension<br/>127.0.0.1:46273"] -->|YT Music, Netflix, Prime, Hotstar| C
     C -->|YouTube Music / YouTube| D["Cover Art Cache"]
     C -->|Named Pipe IPC| E["Discord Desktop Client"]
     F["Tray Menu & config.toml"] --> C
@@ -49,12 +50,15 @@ flowchart LR
 2. Run `feather-rpc.exe`. It sits quietly in your Windows system tray.
 3. Right-click the tray icon to toggle **Privacy Mode**, **Platforms**, **Run on Startup**, **Config**, or **Check for Updates**.
 
-### Optional: Browser Companion Extension
-FeatherRPC detects media from desktop apps using Windows Media Controls. To show browser playback from supported sites (and avoid misidentifying unrelated browser audio as YouTube Music), load the included extension for Netflix, Prime Video, JioHotstar, and YouTube Music:
+### Browser Companion Extension (Required for Browser & PWA Playback)
+FeatherRPC reads standalone desktop media apps directly via Windows Media Controls (GSMTC), and intentionally skips generic browser sessions (`chrome`, `msedge`, `brave`, `firefox`, `opera`, `vivaldi`, including browser PWAs) so random browser audio or videos aren't mislabeled as music.
 
-1. Open `chrome://extensions` (or `edge://extensions`).
-2. Enable **Developer Mode**.
-3. Click **Load unpacked** and select the `extension` folder.
+To broadcast **YouTube Music, Netflix, Prime Video, or JioHotstar** from your browser (or a Chrome/Edge PWA), install the included Manifest V3 companion extension via direct ZIP:
+
+1. Download **`FeatherRPC-Browser-Extension.zip`** from [Releases](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip) (or use the `extension` folder in the Windows ZIP) and unzip it.
+2. Open `chrome://extensions` (or `edge://extensions`).
+3. Enable **Developer Mode**.
+4. Click **Load unpacked** and select the unzipped extension folder.
 
 Discord's "Listening to ..." label comes from the registered name of the Discord Application ID and cannot change dynamically to the current artist. The track title and artist are shown in the activity card; you can set per-platform Application IDs in `config.toml` to use a different fixed label, such as "YouTube Music".
 

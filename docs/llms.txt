@@ -11,7 +11,7 @@
 ## Summary
 - Native Windows 10/11 system tray app built in pure Rust (`feather-rpc.exe`, ~2 MB) with zero Electron or Chromium overhead.
 - Event-driven Win32 loop (`MsgWaitForMultipleObjectsEx` + `CreateEventW`) with 0% idle UI CPU, `SetProcessWorkingSetSize` memory trimming, and dirty-checked Discord named-pipe IPC (`\\.\pipe\discord-ipc-0..9`).
-- Detects desktop media via Windows GSMTC and bridges browser playback (YouTube Music, Netflix, Prime Video, JioHotstar) locally over `http://127.0.0.1:46273`.
+- Detects standalone desktop media apps via Windows GSMTC, and requires the Browser Companion Extension for browser and browser-PWA playback (YouTube Music, Netflix, Prime Video, JioHotstar) over `http://127.0.0.1:46273` because generic browser SMTC sessions are skipped to avoid mislabeling.
 - Includes periodic background GitHub release checks, PE `MZ` + SHA-256 verification, and 1-click in-place self-updates.
 - 100% local execution with Privacy Mode and keyword filtering.
 

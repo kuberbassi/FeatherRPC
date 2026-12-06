@@ -45,7 +45,8 @@
   - `SentActivity` diffing skips redundant Discord IPC `SET_ACTIVITY` pipe writes when metadata is unchanged and timestamps stay within 2 seconds.
   - Periodic background updater checking GitHub releases 5 seconds after startup (with up to 3 offline retries at 60s) and every 4 hours thereafter.
 - `src/media.rs`:
-  - Polls Windows `GlobalSystemMediaTransportControlsSessionManager` (GSMTC), computes live track position from `Position + (now - LastUpdatedTime)`, enforces keyword and platform filters, and defers configured native apps (`spotify`, `crunchyroll`) plus generic browser sessions.
+  - Polls Windows `GlobalSystemMediaTransportControlsSessionManager` (GSMTC) for standalone non-browser desktop media apps, computes live track position from `Position + (now - LastUpdatedTime)`, enforces keyword and platform filters, and defers configured native apps (`spotify`, `crunchyroll`) plus generic browser and browser-PWA sessions (`chrome`, `microsoftedge`, `msedge`, `brave`, `opera`, `firefox`, `vivaldi`) so unrelated browser audio is never mislabeled.
+  - Because browser and Chrome/Edge PWA sessions are skipped by GSMTC, broadcasting from YouTube Music, Netflix, Prime Video, or JioHotstar in a browser or PWA requires the Browser Companion Extension (`127.0.0.1:46273`).
 - `src/companion.rs`:
   - Loopback-only HTTP server on `127.0.0.1:46273` handling `POST /update`, `GET /health` (`{"ok":true}`), and CORS + Private Network Access `OPTIONS` preflight.
   - Enforces `https://` artwork URLs (max 512 characters) and wakes the background loop via `WakeSignal`.
