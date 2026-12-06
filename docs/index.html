@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FeatherRPC | Ultra-Lightweight Discord Rich Presence</title>
-  <meta name="description" content="FeatherRPC is an ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) for Windows, with a direct ZIP browser companion extension." />
+  <title>FeatherRPC | Lightweight Discord Rich Presence</title>
+  <meta name="description" content="FeatherRPC is a tiny Windows tray app for Discord Rich Presence with a companion browser extension for YouTube Music, Netflix, Prime Video, and JioHotstar." />
   <meta name="author" content="Kuber Bassi" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#f8fafc" />
@@ -15,14 +15,14 @@
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FeatherRPC" />
-  <meta property="og:title" content="FeatherRPC | Ultra-Lightweight Discord Rich Presence" />
-  <meta property="og:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 1-click self-updates) with a direct ZIP browser companion extension." />
+  <meta property="og:title" content="FeatherRPC | Lightweight Discord Rich Presence" />
+  <meta property="og:description" content="A tiny 2 MB Windows tray app for Discord Rich Presence with a companion browser extension." />
   <meta property="og:url" content="https://kuberbassi.github.io/FeatherRPC/" />
   <meta property="og:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
 
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="FeatherRPC | Ultra-Lightweight Discord Rich Presence" />
-  <meta name="twitter:description" content="Pure Rust Discord Rich Presence for Windows (~2 MB binary, 0% idle UI CPU, 100% local)." />
+  <meta name="twitter:title" content="FeatherRPC | Lightweight Discord Rich Presence" />
+  <meta name="twitter:description" content="A tiny 2 MB Windows tray app for Discord Rich Presence." />
   <meta name="twitter:image" content="https://kuberbassi.github.io/FeatherRPC/assets/logo.png" />
 
   <link rel="icon" type="image/png" href="assets/logo.png" />
@@ -113,11 +113,10 @@
 
     <header class="hero">
       <div>
-        <div class="pill"><span class="pill-dot"></span>Pure Rust &bull; v1.6.0 &bull; Windows 11</div>
+        <div class="pill"><span class="pill-dot"></span>v1.6.0 &bull; Windows 10 &amp; 11</div>
         <h1>Rich Presence, <span class="gradient-text">light as a feather.</span></h1>
         <p class="hero-sub">
-          Show what you're listening to or watching on Discord without Electron bloat.
-          A ~2 MB native Windows tray app with 0% idle UI CPU, working-set memory trimming, and 1-click updates.
+          Show what you're listening to or watching on Discord. A tiny ~2 MB tray app that runs quietly in the background.
         </p>
 
         <div class="hero-actions">
@@ -132,9 +131,9 @@
         </div>
 
         <div class="stats-row">
-          <span><strong>~2.0 MB</strong> single binary</span>
-          <span><strong>0%</strong> idle UI CPU</span>
-          <span><strong>100%</strong> local execution</span>
+          <span><strong>~2 MB</strong> app</span>
+          <span><strong>Runs in tray</strong></span>
+          <span><strong>100% local</strong></span>
         </div>
       </div>
 
@@ -178,52 +177,52 @@
     </header>
 
     <section id="features">
-      <h2 class="section-title">Designed to stay invisible</h2>
-      <p class="section-sub">Engineered with Win32 event waits, dirty-checked Discord IPC pipes, and automatic working-set memory trimming.</p>
+      <h2 class="section-title">Simple and quiet</h2>
+      <p class="section-sub">Sits in your system tray and stays out of your way.</p>
 
       <div class="grid-4">
         <div class="card">
           <div class="card-icon" aria-hidden="true">
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg>
           </div>
-          <h3>Zero-Wakeup Core</h3>
-          <p>Event-driven Win32 loop and Condvar wakeups keep idle UI CPU at 0% with automatic working-set trimming.</p>
+          <h3>Tiny Footprint</h3>
+          <p>Around 2 MB on disk and barely uses memory or CPU while idle.</p>
         </div>
         <div class="card">
           <div class="card-icon" aria-hidden="true">
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M9 17v-13h10v13" /><path d="M9 8h10" /></svg>
           </div>
-          <h3>Rich Media Cards</h3>
-          <p>Live synced progress bars, high-res YouTube Music / YouTube cover art lookup, and platform badges.</p>
+          <h3>Live Media Cards</h3>
+          <p>Progress bars, cover art, and platform badges for your music and shows.</p>
         </div>
         <div class="card">
           <div class="card-icon" aria-hidden="true">
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
           </div>
-          <h3>1-Click Self-Updater</h3>
-          <p>Checks GitHub releases automatically in the background, verifies PE + SHA-256, and swaps in place.</p>
+          <h3>Auto Updates</h3>
+          <p>Checks for new releases in the background and updates in one click.</p>
         </div>
         <div class="card">
           <div class="card-icon" aria-hidden="true">
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg>
           </div>
-          <h3>Privacy-First</h3>
-          <p>Instant tray Privacy Mode, custom keyword filters in <code>config.toml</code>, and native Spotify/Crunchyroll deferral.</p>
+          <h3>Private by Default</h3>
+          <p>1-click Privacy Mode, keyword filters, and skips apps like Spotify.</p>
         </div>
       </div>
     </section>
 
     <section id="extension">
-      <h2 class="section-title">Browser Companion Extension (Direct ZIP)</h2>
-      <p class="section-sub">Required for browser and browser-PWA playback (YouTube Music, Netflix, Prime Video, JioHotstar), since generic browser audio is skipped to avoid mislabeling. Install directly via ZIP and bridge locally to <code>127.0.0.1:46273</code>.</p>
+      <h2 class="section-title">Browser Extension</h2>
+      <p class="section-sub">Needed for YouTube Music, Netflix, Prime Video, and JioHotstar in Chrome or Edge.</p>
 
       <div class="grid-2">
         <div class="card">
-          <h3>Install Extension in 3 Steps</h3>
+          <h3>Install in 3 Steps</h3>
           <ol class="steps">
-            <li><span class="step-num">1</span><span>Download and unzip <code>FeatherRPC-Browser-Extension.zip</code> (and run <code>feather-rpc.exe</code> on Windows).</span></li>
-            <li><span class="step-num">2</span><span>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable <strong>Developer mode</strong>.</span></li>
-            <li><span class="step-num">3</span><span>Click <strong>Load unpacked</strong> and select the unzipped folder. Play on YouTube Music, Netflix, Prime Video, or JioHotstar.</span></li>
+            <li><span class="step-num">1</span><span>Download and unzip the extension, and run <code>feather-rpc.exe</code>.</span></li>
+            <li><span class="step-num">2</span><span>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and turn on <strong>Developer mode</strong>.</span></li>
+            <li><span class="step-num">3</span><span>Click <strong>Load unpacked</strong> and select the unzipped folder.</span></li>
           </ol>
           <div class="card-actions">
             <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip">
@@ -239,11 +238,11 @@
 
         <div class="card" id="privacy">
           <h3>Privacy Policy</h3>
-          <p style="margin-bottom: 10px;">Effective December 6, 2026 &bull; 100% Local Execution</p>
+          <p style="margin-bottom: 10px;">100% local on your PC</p>
           <ol class="steps">
-            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Reads only active media metadata (title, subtitle, artwork URL, playback position) on supported streaming sites.</span></li>
-            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Sends data exclusively to <code>http://127.0.0.1:46273</code> on your own machine for local Discord Rich Presence.</span></li>
-            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Zero remote servers, zero analytics, zero cookies, and zero tracking or data sale.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Reads only the current title, artist, artwork, and time on supported sites.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Sends playback info only to FeatherRPC on your own computer.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>No accounts, no analytics, and no external tracking.</span></li>
           </ol>
           <div class="card-actions">
             <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
