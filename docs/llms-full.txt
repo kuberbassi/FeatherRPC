@@ -1,67 +1,63 @@
-# FeatherRPC | Full Technical & Site Reference
+# FeatherRPC | Product and Technical Reference
 
-> Ultra-lightweight, privacy-first Discord Rich Presence client in Rust for Windows 10 and Windows 11, paired with a standalone Manifest V3 browser companion extension installed via ZIP.
+> FeatherRPC is a lightweight Windows 10/11 Discord Rich Presence client written in Rust. It combines native Windows desktop media sessions with an optional Manifest V3 browser extension. Media is filtered locally and eligible activity is sent to the Discord desktop client over local named-pipe IPC.
 
-## Canonical URLs
+## Project links
+
 - Website: https://feather.kuberbassi.com/
-- Sitemap: https://feather.kuberbassi.com/sitemap.xml
-- Robots: https://feather.kuberbassi.com/robots.txt
-- LLM Summary: https://feather.kuberbassi.com/llms.txt
-- GitHub Repository: https://github.com/kuberbassi/FeatherRPC
+- Repository: https://github.com/kuberbassi/FeatherRPC
 - Releases: https://github.com/kuberbassi/FeatherRPC/releases
-- Windows Executable: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe
-- Windows Bundle ZIP: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-v1.6.0-Windows.zip
-- Browser Extension ZIP: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip
-- Privacy Policy: https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md
+- Latest executable: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe
+- Windows bundle: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-v1.6.0-Windows.zip
+- Browser companion ZIP: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip
+- Privacy policy: https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md
 - Changelog: https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md
+- License: MIT
+- Version in this reference: 1.6.0
 
-## Website Structure (Human-Readable vs Machine-Readable)
-- `docs/index.html` presents the light-theme product landing page with download buttons, an interactive Discord Rich Presence preview card (YouTube Music, Netflix, Prime Video, JioHotstar), feature highlights, 3-step extension ZIP setup, and privacy summary.
-- Structured metadata is embedded in `<head>` via JSON-LD (`WebSite`, `SoftwareApplication`, `Person`) and `<link rel="alternate" type="text/plain">` tags pointing to `llms.txt` and `llms-full.txt`.
-- Visual branding assets live under `docs/assets/` (`logo.png`, `logo.svg`, `feather-bg.svg`, `feather-plume.svg`, and `platforms/*.png`).
+## Product summary
 
-## Author & Maintainer
-- Name: Kuber Bassi
-- Website: https://kuberbassi.com
-- Email: me@kuberbassi.com
-- GitHub: https://github.com/kuberbassi
-- Location: New Delhi, India
-- Education: B.Tech in Computer Science and Engineering, Guru Gobind Singh Indraprastha University (GGSIPU), Delhi
-- Profile: Independent full-stack software engineer, product builder, guitarist, and music producer (releasing music as KUBER BASSI).
-- Core Stack: Rust, Win32 APIs, TypeScript, JavaScript, Python, C, C++, React, Next.js, Vite, Tailwind CSS, Node.js, Express, FastAPI, PostgreSQL, SQLite, Docker.
-- Other Open-Source Projects:
-  - Mimora (https://github.com/kuberbassi/mimora): Local-first Liquid Glass GIF and reaction library for Windows 11 built with Tauri 2, React, Rust, and SQLite.
-  - Savewave: On-device privacy-focused media saver for desktop and Android.
-  - Compactor: Browser-based lightweight file compression utilities.
-  - Semester: Academic operating system built with TypeScript, Next.js, and PostgreSQL.
-  - Inkscript: Utility converting typed notes and Markdown into handwritten notebook sheets.
+FeatherRPC is a tray-only native Windows app for sharing active desktop or supported browser media as Discord Rich Presence. The release executable is approximately 2 MB on disk (size varies by build). The core is Rust and does not embed Electron or Chromium.
 
-## Desktop Application Architecture (`src/`)
-- `src/main.rs`:
-  - Single-instance lock using `CreateMutexW("Local\\FeatherRPC_SingleInstance")` plus `CreateToolhelp32Snapshot` fallback for legacy versions; invokes `taskkill` only when another `feather-rpc.exe` process exists.
-  - Event-driven Win32 UI loop using `CreateEventW` + `MsgWaitForMultipleObjectsEx(..., QS_ALLINPUT, MWMO_INPUTAVAILABLE)` for 0% idle UI CPU and modal-loop-safe wakeups.
-  - Working-set memory trimming via `SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX)` after startup, update checks, and idle transitions.
-  - Background media/Discord RPC thread woken immediately via `Condvar` (`WakeSignal`) on companion updates or config changes; polls every 2s when playing and 4s when idle.
-  - `SentActivity` diffing skips redundant Discord IPC `SET_ACTIVITY` pipe writes when metadata is unchanged and timestamps stay within 2 seconds.
-  - Periodic background updater checking GitHub releases 5 seconds after startup (with up to 3 offline retries at 60s) and every 4 hours thereafter.
-- `src/media.rs`:
-  - Polls Windows `GlobalSystemMediaTransportControlsSessionManager` (GSMTC) for standalone non-browser desktop media apps, computes live track position from `Position + (now - LastUpdatedTime)`, enforces keyword and platform filters, and defers configured native apps (`spotify`, `crunchyroll`) plus generic browser and browser-PWA sessions (`chrome`, `microsoftedge`, `msedge`, `brave`, `opera`, `firefox`, `vivaldi`) so unrelated browser audio is never mislabeled.
-  - Because browser and Chrome/Edge PWA sessions are skipped by GSMTC, broadcasting from YouTube Music, Netflix, Prime Video, or JioHotstar in a browser or PWA requires the Browser Companion Extension (`127.0.0.1:46273`).
-- `src/companion.rs`:
-  - Loopback-only HTTP server on `127.0.0.1:46273` handling `POST /update`, `GET /health` (`{"ok":true}`), and CORS + Private Network Access `OPTIONS` preflight.
-  - Enforces `https://` artwork URLs (max 512 characters) and wakes the background loop via `WakeSignal`.
-- `src/discord.rs`:
-  - Pure-Rust Discord named-pipe IPC client (`\\.\pipe\discord-ipc-0..9`) with a 5-second reconnect backoff when Discord is closed.
-- `src/artwork.rs`:
-  - Shared `OnceLock<ureq::Agent>` (4s connect, 5s request timeout) querying YouTube Music and YouTube InnerTube search APIs for square album art, backed by a bounded 200-entry cache.
-- `src/updater.rs`:
-  - Semantic version comparison (`is_newer_version`), strict download URL allowlist (`https://github.com/<repo>/releases/download/` or `https://objects.githubusercontent.com/`), PE `MZ` header and SHA-256 verification, atomic in-place `.exe` replacement via `.exe.old` with rollback on spawn failure, and startup cleanup of `.old` and `.part` files.
-- `src/startup.rs`:
-  - Manages `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\FeatherRPC` directly via Win32 Registry APIs (`RegOpenKeyExW`, `RegQueryValueExW`, `RegSetValueExW`, `RegDeleteValueW`).
-- `src/config.rs`:
-  - Persists `config.toml` via `directories::ProjectDirs`, auto-backs up valid configurations to `config.toml.bak`, and provides 1-click Reset to Defaults.
+Features include:
 
-## Default Configuration (`config.toml`)
+- Windows GSMTC detection for standalone desktop media players.
+- Optional browser companion support for YouTube Music, Netflix, Prime Video, Amazon video pages, Hotstar and JioHotstar.
+- Privacy Mode, per-platform switches, deferred app names and configurable keyword filters.
+- Discord desktop activity through Windows named-pipe IPC.
+- Local TOML configuration with valid-config backup behavior.
+- GitHub release checks and optional self-update.
+- Event-driven tray message loop, changed-activity comparisons and working-set trimming at selected transitions.
+
+## Media detection architecture
+
+```mermaid
+flowchart LR
+    A[Standalone desktop app] -->|Windows GSMTC| D[FeatherRPC resolver and filters]
+    B[Supported browser tab] -->|Manifest V3 extension| C[127.0.0.1:46273]
+    C --> D
+    D -->|Changed activity| E[Discord named-pipe IPC]
+    E --> F[Discord desktop client]
+```
+
+### Native Windows path
+
+`src/media.rs` requests active sessions from `GlobalSystemMediaTransportControlsSessionManager`. For a playing non-browser, non-deferred session, it reads source app ID, title, artist, album and timeline. The source app ID and text help resolve a display platform. Timeline position is advanced from its last update timestamp when available.
+
+Generic browser process IDs (Chrome, Edge, Brave, Firefox, Opera and Vivaldi) are intentionally skipped. A browser GSMTC session may not identify the active tab, so it could mislabel unrelated browser audio. Use the companion extension for supported sites and browser PWAs.
+
+### Browser companion path
+
+`extension/manifest.json` declares HTTPS matches for YouTube Music, Netflix, Prime Video, Amazon video pages, Hotstar and JioHotstar. The content script reads the active page media title, subtitle, playback state, position/duration and an available HTTPS artwork URL. It sends changes, seeks, stop/pagehide updates and a periodic heartbeat to the extension service worker, which posts to `http://127.0.0.1:46273/update`.
+
+The Rust app binds its companion HTTP listener to `127.0.0.1:46273`, validates artwork URLs as HTTPS with a 512-character cap and wakes the media worker after updates. Browser updates are treated as stale after a short timeout. The extension is optional and is installed by extracting the release ZIP, enabling Developer mode in Chrome/Edge and selecting **Load unpacked**. The manifest has no browser permissions and has a host permission only for the local FeatherRPC endpoint.
+
+## Activity resolution and filtering
+
+The native media resolver maps recognized platform/app text to a platform key, then applies the configured platform switch. Unknown standalone media maps to `other_media`. Deferred app-name filters are checked against the native app ID. Privacy Mode suppresses activity. Keyword filters match title/artist text case-insensitively for native playback; companion metadata is also checked by the desktop activity worker before use. These filters affect FeatherRPC's activity only.
+
+Configuration lives in the per-user application configuration directory as `config.toml`. Valid settings are backed up as `config.toml.bak` when saving. Relevant defaults:
+
 ```toml
 [general]
 privacy_mode = false
@@ -78,25 +74,26 @@ prime_video = true
 jiohotstar = true
 other_media = true
 
-[app_ids]
-youtube_music = ""
-netflix = ""
-prime_video = ""
-jiohotstar = ""
-
 [updater]
 repo = "kuberbassi/FeatherRPC"
 check_on_startup = true
 auto_install = false
 ```
 
-## Browser Companion Extension (`extension/`)
-- Manifest V3 (`extension/manifest.json`) with `16x16`, `48x48`, and `128x128` PNG icons, status popup (`popup.html` / `popup.js`), MV3 service worker (`background.js`), and content script (`content.js`).
-- Supported Sites: `music.youtube.com`, `www.netflix.com`, `www.primevideo.com`, `www.amazon.com/*/video/*`, `www.hotstar.com`, `www.jiohotstar.com`.
-- Installation: Download `FeatherRPC-Browser-Extension.zip`, extract it, open `chrome://extensions` or `edge://extensions`, enable Developer mode, and select Load unpacked.
-- Deduplication: Sends updates only on track/state changes, seeks > 3s, `pagehide`, or a 5s heartbeat while playing.
+## Discord IPC
 
-## Privacy Guarantees
-- Operates 100% locally on the user's machine.
-- Browser extension sends active media metadata solely to `http://127.0.0.1:46273`.
-- Zero remote servers, analytics, cookies, or third-party data sharing.
+`src/discord.rs` opens `\\.\pipe\discord-ipc-0` through `discord-ipc-9`, sends the Discord IPC handshake, then sends `SET_ACTIVITY` frames to the Discord desktop process. Connection attempts use a reconnect backoff. The activity includes details, state, activity type, assets and timestamps when available. The app clears activity when eligible media ends or becomes filtered. `src/main.rs` compares candidate activity against the last sent metadata to avoid redundant writes.
+
+## Resource model
+
+The Windows tray/UI thread waits on messages and a wake event using `MsgWaitForMultipleObjectsEx`; it does not continuously spin while idle. The media/Discord worker checks periodically, waits longer when no media is active and can wake immediately for companion or configuration changes. The app calls `SetProcessWorkingSetSize` at startup and selected update/idle transitions to ask Windows to trim its working set. The approximately 2 MB figure is executable size on disk, not a measurement of total runtime memory.
+
+## Network and privacy
+
+FeatherRPC has no account system, analytics SDK, advertising or FeatherRPC playback-history server. Browser media metadata is sent by the extension only to the local loopback app. Eligible activity is sent from the app to the local Discord desktop client. Separate optional outbound requests include GitHub Releases metadata and downloads for updates, YouTube/YouTube Music endpoints for artwork lookup, and Discord's handling of artwork URLs supplied in activities. Those providers can receive ordinary request metadata under their own policies.
+
+Playback values are held temporarily in memory to create or refresh the current activity; there is no playback-history database. Settings and the optional configuration backup are stored locally. The full policy is in `PRIVACY.md`.
+
+## SEO and site metadata
+
+The landing page at `docs/index.html` uses a descriptive title and description, canonical URL, Open Graph and Twitter preview metadata, and JSON-LD for `WebSite`, `SoftwareApplication` and author `Person`. `docs/robots.txt` points to `docs/sitemap.xml`; `docs/llms.txt` is the concise product overview.

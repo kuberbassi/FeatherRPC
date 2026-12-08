@@ -1,34 +1,34 @@
 # FeatherRPC
 
-> Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB Windows binary, 0% idle UI CPU) with a direct-ZIP Manifest V3 browser companion extension.
+> A lightweight, event-driven Discord Rich Presence client for Windows, written in Rust. It reads standalone desktop playback through Windows GSMTC and supports selected browser media through an optional Manifest V3 companion.
 
-- Latest Release: v1.6.0
-- License: MIT
 - Website: https://feather.kuberbassi.com/
 - Repository: https://github.com/kuberbassi/FeatherRPC
-- Full Reference: https://feather.kuberbassi.com/llms-full.txt
+- Downloads: https://github.com/kuberbassi/FeatherRPC/releases/latest
+- Privacy policy: https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md
+- License: MIT
+- Current project version: 1.6.0
+- Platform: Windows 10 and Windows 11
 
-## Summary
-- Native Windows 10/11 system tray app built in pure Rust (`feather-rpc.exe`, ~2 MB) with zero Electron or Chromium overhead.
-- Event-driven Win32 loop (`MsgWaitForMultipleObjectsEx` + `CreateEventW`) with 0% idle UI CPU, `SetProcessWorkingSetSize` memory trimming, and dirty-checked Discord named-pipe IPC (`\\.\pipe\discord-ipc-0..9`).
-- Detects standalone desktop media apps via Windows GSMTC, and requires the Browser Companion Extension for browser and browser-PWA playback (YouTube Music, Netflix, Prime Video, JioHotstar) over `http://127.0.0.1:46273` because generic browser SMTC sessions are skipped to avoid mislabeling.
-- Includes periodic background GitHub release checks, PE `MZ` + SHA-256 verification, and 1-click in-place self-updates.
-- 100% local execution with Privacy Mode and keyword filtering.
+## How it works
+
+- Standalone desktop players publish metadata through Windows Global System Media Transport Controls (GSMTC).
+- Generic browser sessions are skipped because Windows often cannot identify the playing tab.
+- The optional browser companion reads active playback on YouTube Music, Netflix, Prime Video, Amazon video pages, Hotstar and JioHotstar, then sends it to `http://127.0.0.1:46273` on the same PC.
+- The app applies Privacy Mode, platform switches, deferred-app settings and keyword filters locally.
+- Changed activity is sent to the Discord desktop client over local Windows named-pipe IPC (`\\.\pipe\discord-ipc-0..9`).
+- The tray UI waits for events while idle; the app also trims its Windows working set at selected lifecycle transitions.
+
+## Privacy and network behavior
+
+FeatherRPC has no account system, analytics or FeatherRPC playback-history server. Browser media metadata is handed to the desktop app over loopback. Eligible activity is then sent to the local Discord client. The desktop app can separately contact GitHub Releases for update checks/downloads and YouTube/YouTube Music endpoints for artwork lookup. See the full [Privacy Policy](https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md).
+
+## Browser companion installation
+
+The extension is distributed as a ZIP for unpacked installation. Extract it, enable Developer mode at `chrome://extensions` or `edge://extensions`, and choose **Load unpacked**. The extension requests no browser permissions and has a host permission only for the local FeatherRPC endpoint. The desktop app is required for the extension to hand off activity.
 
 ## Downloads
-- [Windows Executable (feather-rpc.exe)](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe): Standalone Windows binary.
-- [Windows Bundle ZIP](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-v1.6.0-Windows.zip): Executable and unpacked browser extension.
-- [Browser Companion Extension ZIP](https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip): Direct ZIP for Chrome and Edge (`Load unpacked`).
 
-## Website Pages & Policies
-- [Landing Page](https://feather.kuberbassi.com/): Product overview, interactive Discord card preview, installation steps, and privacy summary.
-- [Privacy Policy](https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md): Zero remote servers, zero telemetry, loopback-only data flow.
-- [Changelog](https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md): Release history for v1.0.0, v1.5.0, and v1.6.0.
-
-## Author
-- Name: Kuber Bassi
-- Website: https://kuberbassi.com
-- GitHub: https://github.com/kuberbassi
-- Email: me@kuberbassi.com
-- Location: New Delhi, India
-- Role: Independent full-stack software engineer and product builder (B.Tech CSE, GGSIPU) creating lightweight desktop/Rust utilities and privacy-first web software (FeatherRPC, Mimora, Savewave, Compactor, Inkscript, Semester).
+- Windows executable: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe
+- Windows bundle: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-v1.6.0-Windows.zip
+- Browser companion ZIP: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip

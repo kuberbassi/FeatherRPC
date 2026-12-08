@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FeatherRPC | Lightweight Discord Rich Presence</title>
-  <meta name="description" content="FeatherRPC is a tiny Windows tray app for Discord Rich Presence with a companion browser extension for YouTube Music, Netflix, Prime Video, and JioHotstar." />
+  <title>FeatherRPC — Lightweight Discord Rich Presence for Windows</title>
+  <meta name="description" content="A lightweight Rust tray app for Discord Rich Presence. Read desktop media with Windows controls or add the browser companion for YouTube Music, Netflix, Prime Video and JioHotstar." />
   <meta name="author" content="Kuber Bassi" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#f8fafc" />
+  <meta name="color-scheme" content="light" />
   <link rel="canonical" href="https://feather.kuberbassi.com/" />
   <link rel="author" href="https://kuberbassi.com" />
   <link rel="alternate" type="text/plain" title="LLM Summary" href="https://feather.kuberbassi.com/llms.txt" />
@@ -15,15 +16,20 @@
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FeatherRPC" />
-  <meta property="og:title" content="FeatherRPC | Lightweight Discord Rich Presence" />
-  <meta property="og:description" content="A tiny 2 MB Windows tray app for Discord Rich Presence with a companion browser extension." />
+  <meta property="og:locale" content="en_US" />
+  <meta property="og:title" content="FeatherRPC — Lightweight Discord Rich Presence for Windows" />
+  <meta property="og:description" content="A lightweight Rust tray app that shares desktop and supported browser media with Discord Rich Presence." />
   <meta property="og:url" content="https://feather.kuberbassi.com/" />
   <meta property="og:image" content="https://feather.kuberbassi.com/assets/logo.png" />
+  <meta property="og:image:alt" content="FeatherRPC feather logo" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
 
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="FeatherRPC | Lightweight Discord Rich Presence" />
-  <meta name="twitter:description" content="A tiny 2 MB Windows tray app for Discord Rich Presence." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="FeatherRPC — Lightweight Discord Rich Presence for Windows" />
+  <meta name="twitter:description" content="A lightweight Rust tray app that shares desktop and supported browser media with Discord Rich Presence." />
   <meta name="twitter:image" content="https://feather.kuberbassi.com/assets/logo.png" />
+  <meta name="twitter:image:alt" content="FeatherRPC feather logo" />
 
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="stylesheet" href="styles.css" />
@@ -50,7 +56,14 @@
         "url": "https://feather.kuberbassi.com/",
         "downloadUrl": "https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe",
         "codeRepository": "https://github.com/kuberbassi/FeatherRPC",
-        "description": "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust (~2 MB binary, 0% idle UI CPU) with optional Manifest V3 browser companion extension.",
+        "description": "A lightweight event-driven Rust Discord Rich Presence client for Windows, with native desktop media detection and an optional Manifest V3 browser companion.",
+        "featureList": [
+          "Windows GSMTC desktop media detection",
+          "Optional browser companion for supported media sites",
+          "Local privacy, platform and keyword filters",
+          "Discord desktop IPC over Windows named pipes",
+          "Event-driven system tray application"
+        ],
         "author": {
           "@id": "https://kuberbassi.com/#person"
         }
@@ -101,6 +114,7 @@
         </a>
         <div class="nav-links">
           <a class="hide-xs" href="#features">Features</a>
+          <a class="hide-xs" href="#architecture">How it works</a>
           <a href="#extension">Extension</a>
           <a class="hide-xs" href="#privacy">Privacy</a>
           <a class="nav-cta" href="https://github.com/kuberbassi/FeatherRPC" target="_blank" rel="noopener noreferrer">
@@ -114,9 +128,9 @@
     <header class="hero">
       <div>
         <div class="pill"><span class="pill-dot"></span>v1.6.0 &bull; Windows 10 &amp; 11</div>
-        <h1>Rich Presence, <span class="gradient-text">light as a feather.</span></h1>
+        <h1>Discord Rich Presence, <span class="gradient-text">built light in Rust.</span></h1>
         <p class="hero-sub">
-          Show what you're listening to or watching on Discord. A tiny ~2 MB tray app that runs quietly in the background.
+          Share what you play on Windows with Discord. FeatherRPC reads desktop media natively, with an optional browser companion for supported sites.
         </p>
 
         <div class="hero-actions">
@@ -131,26 +145,26 @@
         </div>
 
         <div class="stats-row">
-          <span><strong>~2 MB</strong> app</span>
-          <span><strong>Runs in tray</strong></span>
-          <span><strong>100% local</strong></span>
+          <span><strong>~2 MB</strong> release executable</span>
+          <span><strong>Event-driven</strong> tray app</span>
+          <span><strong>Local filters</strong> before sharing</span>
         </div>
       </div>
 
       <div class="hero-visual">
         <img class="plume-backdrop" src="assets/feather-plume.svg" alt="" aria-hidden="true" />
         <div class="rpc-stage">
-          <div class="platform-tabs" role="tablist" aria-label="Platform preview">
-            <button class="tab-btn active" data-platform="ytm" type="button">
+          <div class="platform-tabs" role="group" aria-label="Choose a media preview">
+            <button class="tab-btn active" aria-pressed="true" data-platform="ytm" type="button">
               <img src="assets/platforms/youtube_music.png" alt="" />YouTube Music
             </button>
-            <button class="tab-btn" data-platform="netflix" type="button">
+            <button class="tab-btn" aria-pressed="false" data-platform="netflix" type="button">
               <img src="assets/platforms/netflix.png" alt="" />Netflix
             </button>
-            <button class="tab-btn" data-platform="prime" type="button">
+            <button class="tab-btn" aria-pressed="false" data-platform="prime" type="button">
               <img src="assets/platforms/prime_video.png" alt="" />Prime Video
             </button>
-            <button class="tab-btn" data-platform="hotstar" type="button">
+            <button class="tab-btn" aria-pressed="false" data-platform="hotstar" type="button">
               <img src="assets/platforms/jiohotstar.png" alt="" />JioHotstar
             </button>
           </div>
@@ -186,7 +200,7 @@
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11" /></svg>
           </div>
           <h3>Tiny Footprint</h3>
-          <p>Around 2 MB on disk and barely uses memory or CPU while idle.</p>
+          <p>A compact Rust executable with an event-driven tray loop that waits quietly while idle.</p>
         </div>
         <div class="card">
           <div class="card-icon" aria-hidden="true">
@@ -206,15 +220,52 @@
           <div class="card-icon" aria-hidden="true">
             <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.46 20.846a12 12 0 0 1 -7.96 -14.846a12 12 0 0 0 8.5 -3a12 12 0 0 0 8.5 3a12 12 0 0 1 -.09 7.06" /><path d="M15 19l2 2l4 -4" /></svg>
           </div>
-          <h3>Private by Default</h3>
-          <p>1-click Privacy Mode, keyword filters, and skips apps like Spotify.</p>
+          <h3>Local Privacy Controls</h3>
+          <p>Privacy Mode, platform switches and keyword filters run on your PC before activity is sent.</p>
         </div>
       </div>
     </section>
 
+    <section id="architecture" class="architecture-section">
+      <div class="section-heading">
+        <p class="eyebrow">Two sources. One local path.</p>
+        <h2 class="section-title">How FeatherRPC finds your media</h2>
+        <p class="section-sub">Native Windows sessions cover standalone players. The companion handles supported browser tabs where Windows cannot reliably identify the playing site.</p>
+      </div>
+
+      <div class="flow" role="group" aria-label="Media activity flow from desktop apps or browser extension through local filters to Discord">
+        <div class="flow-source">
+          <article class="flow-card">
+            <span class="flow-index">01 / DESKTOP</span>
+            <h3>Windows media controls</h3>
+            <p>Reads title, artist, app identity and timeline from standalone GSMTC sessions.</p>
+          </article>
+          <article class="flow-card">
+            <span class="flow-index">02 / BROWSER</span>
+            <h3>Companion extension</h3>
+            <p>Reads the active media on supported sites, then hands metadata to <code>127.0.0.1</code>.</p>
+          </article>
+        </div>
+        <div class="flow-connector" aria-hidden="true"><span></span></div>
+        <article class="flow-card flow-core">
+          <span class="flow-index">03 / ON YOUR PC</span>
+          <h3>Resolve &amp; filter</h3>
+          <p>Identify the platform, apply Privacy Mode and local filters, then compare with the current activity.</p>
+          <div class="filter-tags"><span>Privacy Mode</span><span>Platforms</span><span>Keywords</span></div>
+        </article>
+        <div class="flow-connector" aria-hidden="true"><span></span></div>
+        <article class="flow-card flow-discord">
+          <span class="flow-index">04 / DISCORD</span>
+          <h3>Named-pipe IPC</h3>
+          <p>Send changed activity to the Discord desktop client through its local Windows IPC pipe.</p>
+        </article>
+      </div>
+      <p class="architecture-note">Browser media uses the optional extension. Generic browser sessions are skipped by native detection so unrelated tab audio is not mislabeled.</p>
+    </section>
+
     <section id="extension">
       <h2 class="section-title">Browser Extension</h2>
-      <p class="section-sub">Needed for YouTube Music, Netflix, Prime Video, and JioHotstar in Chrome or Edge.</p>
+      <p class="section-sub">Optional: needed only when you want supported browser or browser-PWA playback in Chrome or Edge.</p>
 
       <div class="grid-2">
         <div class="card">
@@ -238,11 +289,11 @@
 
         <div class="card" id="privacy">
           <h3>Privacy Policy</h3>
-          <p style="margin-bottom: 10px;">100% local on your PC</p>
+          <p style="margin-bottom: 10px;">Media detection and filtering run on your PC.</p>
           <ol class="steps">
             <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Reads only the current title, artist, artwork, and time on supported sites.</span></li>
             <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>Sends playback info only to FeatherRPC on your own computer.</span></li>
-            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>No accounts, no analytics, and no external tracking.</span></li>
+            <li><span class="step-num" aria-hidden="true"><svg class="ti ti-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l10 -10" /></svg></span><span>No FeatherRPC account or analytics; GitHub updates and optional artwork lookup use their providers directly.</span></li>
           </ol>
           <div class="card-actions">
             <a class="btn btn-secondary" href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">
@@ -251,6 +302,17 @@
             </a>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-section">
+      <div class="section-heading">
+        <p class="eyebrow">Quick answers</p>
+        <h2 class="section-title">A few useful details</h2>
+      </div>
+      <div class="faq-grid">
+        <article class="card"><h3>Does it detect every browser tab?</h3><p>No. Native Windows media sessions often cannot identify which tab is playing, so FeatherRPC skips generic browser sessions. Install the companion for its supported media sites.</p></article>
+        <article class="card"><h3>Does FeatherRPC upload my playback history?</h3><p>No playback-history service is operated by FeatherRPC. The extension hands data to the local app, which sends eligible activity to the Discord desktop client. See the <a href="https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">full privacy policy</a> for optional updater and artwork requests and Discord's role.</p></article>
       </div>
     </section>
 
@@ -315,8 +377,12 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed", "false");
+        });
         btn.classList.add("active");
+        btn.setAttribute("aria-pressed", "true");
         const p = PRESETS[btn.dataset.platform];
         document.getElementById("rpc-verb").textContent = p.verb;
         document.getElementById("rpc-title").textContent = p.title;
@@ -327,6 +393,20 @@
         document.getElementById("rpc-dur").textContent = p.dur;
       });
     });
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduceMotion && "IntersectionObserver" in window) {
+      document.documentElement.classList.add("motion-ready");
+      const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -32px 0px" });
+      document.querySelectorAll("#features .card, .flow-card, .faq-grid .card").forEach((item) => revealObserver.observe(item));
+    }
   </script>
 </body>
 </html>
