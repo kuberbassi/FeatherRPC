@@ -245,8 +245,11 @@ h1 {
 }
 
 .btn:hover {
-  transform: translateY(-1px);
+  transform: translateY(-3px);
 }
+
+.btn:active { transform: translateY(0) scale(.98); }
+.btn-primary:hover { box-shadow: 0 16px 32px rgba(2, 132, 199, .32); }
 
 .btn-primary {
   background: linear-gradient(135deg, #0284c7, #0ea5e9);
@@ -312,6 +315,16 @@ h1 {
   box-shadow: var(--shadow);
   border-radius: 22px;
   padding: 18px;
+}
+
+.rpc-stage::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(186,230,253,.55), transparent 55%, rgba(199,210,254,.4));
+  pointer-events: none;
 }
 
 .platform-tabs {
@@ -521,7 +534,10 @@ section[id] { scroll-margin-top: 92px; }
   background: var(--accent-soft);
   color: var(--accent);
   margin-bottom: 12px;
+  transition: transform 260ms cubic-bezier(.2,.7,.2,1), background 260ms ease;
 }
+
+.card:hover .card-icon { transform: translateY(-2px) rotate(-5deg); background: #ccecff; }
 
 .card h3 {
   font-size: 15.5px;
@@ -734,7 +750,10 @@ footer a:hover {
 
 @media (max-width: 640px) {
   .container { width: calc(100% - 28px); }
-  .nav-inner { flex-wrap: wrap; border-radius: 18px; padding: 8px 10px; }
+  .nav { top: 8px; margin-top: 8px; }
+  .nav-inner { flex-wrap: wrap; row-gap: 0; column-gap: 10px; border-radius: 16px; padding: 4px 8px 4px 12px; }
+  .nav-toggle { width: 40px; height: 40px; flex-basis: 40px; border-radius: 11px; }
+  .hero { padding-top: 32px; }
   .has-js-nav .nav-toggle { display: inline-flex; margin-left: auto; }
   .has-js-nav .nav-links {
     width: 100%;
