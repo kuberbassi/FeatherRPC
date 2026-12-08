@@ -36,6 +36,10 @@ These requests go to the named third-party services, not to a FeatherRPC analyti
 
 Playback metadata is held temporarily in app memory to build or update the current activity. Browser updates become stale and are ignored after a short timeout; the current activity is cleared when eligible playback ends or is filtered. FeatherRPC does not maintain a playback-history database. Local configuration and its backup remain until you remove them or uninstall/delete the app data.
 
+## Landing page
+
+The FeatherRPC landing page loads its Lenis smooth-scrolling stylesheet/script from unpkg and its Motion animation module from jsDelivr. Those CDN providers receive the ordinary connection data needed to deliver the files, such as your IP address and requested URL. The page does not use analytics or advertising trackers.
+
 ## Your controls
 
 - Turn on **Privacy Mode** from the desktop tray menu to suppress FeatherRPC media activity.
