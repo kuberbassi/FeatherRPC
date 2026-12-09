@@ -7,7 +7,7 @@
 
   <p>
     <a href="https://github.com/kuberbassi/FeatherRPC/releases"><img src="https://img.shields.io/github/v/release/kuberbassi/FeatherRPC?style=flat-square&color=38bdf8" alt="Latest release"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT License"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square" alt="GPL-3.0-only"></a>
     <img src="https://img.shields.io/badge/platform-Windows-0f172a?style=flat-square" alt="Windows">
     <img src="https://img.shields.io/badge/built%20with-Rust-orange?style=flat-square" alt="Built with Rust">
     <img src="https://img.shields.io/badge/binary-~2%20MB-22c55e?style=flat-square" alt="Approximate binary size">
@@ -126,4 +126,7 @@ The Windows executable is written to `target/release/feather-rpc.exe`.
 
 ## License
 
-[MIT](LICENSE) &copy; 2026 [Kuber Bassi](https://kuberbassi.com) &bull; [me@kuberbassi.com](mailto:me@kuberbassi.com)
+[GPL-3.0-only](LICENSE) &copy; 2026 [Kuber Bassi](https://kuberbassi.com) &bull; [me@kuberbassi.com](mailto:me@kuberbassi.com)
+
+
+Copyright © 2026 kuberbassi. Original project source code is licensed under the [GNU General Public License v3.0 only](LICENSE). Third-party components and assets retain their own licenses and notices.

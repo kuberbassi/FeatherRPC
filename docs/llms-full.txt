@@ -12,7 +12,7 @@
 - Browser companion ZIP: https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip
 - Privacy policy: https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md
 - Changelog: https://github.com/kuberbassi/FeatherRPC/blob/main/CHANGELOG.md
-- License: MIT
+- License: GPL-3.0-only
 - Version in this reference: 1.6.0
 
 ## Product summary

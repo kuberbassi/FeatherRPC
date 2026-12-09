@@ -6,7 +6,7 @@
 - Repository: https://github.com/kuberbassi/FeatherRPC
 - Downloads: https://github.com/kuberbassi/FeatherRPC/releases/latest
 - Privacy policy: https://github.com/kuberbassi/FeatherRPC/blob/main/PRIVACY.md
-- License: MIT
+- License: GPL-3.0-only
 - Current project version: 1.6.0
 - Platform: Windows 10 and Windows 11
 
