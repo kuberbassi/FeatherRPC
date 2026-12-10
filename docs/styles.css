@@ -208,12 +208,7 @@ h1 {
   margin-bottom: 16px;
 }
 
-.gradient-text {
-  background: linear-gradient(120deg, #0284c7 0%, #38bdf8 55%, #6366f1 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+.gradient-text { color: #027db8; }
 
 .hero-sub {
   font-size: clamp(15.5px, 1.8vw, 17.5px);
