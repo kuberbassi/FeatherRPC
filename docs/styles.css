@@ -22,13 +22,13 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-padding-top: 92px;
 }
 
 body {
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg);
   background-image: url("assets/feather-bg.svg");
   background-size: cover;
