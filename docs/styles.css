@@ -825,3 +825,27 @@ footer a:hover {
   .rpc-art-wrap, .rpc-art { width: 58px; height: 58px; }
   .architecture-section { padding: 20px 15px; }
 }
+
+/* A clearer editorial rhythm around the live presence preview. */
+.hero { padding: 88px 0 76px; gap: clamp(36px, 6vw, 80px); }
+.hero h1 { font-size: clamp(2.7rem, 5.2vw, 4.6rem); line-height: 1.04; font-weight: 700; }
+.hero-sub { font-size: clamp(1rem, 1.5vw, 1.1rem); line-height: 1.75; }
+.release-links { display: flex; flex-wrap: wrap; gap: 22px; margin: -8px 0 24px; font-size: 13px; }
+.release-links a { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.release-links a:hover { color: var(--accent); }
+section { padding-block: 46px; }
+.section-title { font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.15; margin-bottom: 12px; }
+.section-sub { max-width: 65ch; line-height: 1.7; margin-bottom: 28px; }
+.card { background: var(--surface-strong); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.card:hover { transform: none; box-shadow: none; }
+.card:hover .card-icon { transform: none; }
+footer { flex-direction: row; justify-content: space-between; align-items: center; text-align: left; }
+.footer-right { gap: 8px; }
+.footer-right a { width: 44px; height: 44px; justify-content: center; border-radius: 10px; }
+.footer-right .ti { width: 20px; height: 20px; }
+@media (max-width: 640px) {
+  .hero { padding: 48px 0 42px; }
+  section { padding-block: 32px; }
+  footer { flex-direction: row; justify-content: space-between; text-align: left; }
+  .footer-left { justify-content: flex-start; }
+}
