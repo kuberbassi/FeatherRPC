@@ -365,15 +365,28 @@
     const navLinks = document.querySelector(".nav-links");
     const mobileNav = window.matchMedia("(max-width: 640px)");
     document.documentElement.classList.add("has-js-nav");
+    let compact = false;
+
+    function updateCompactNav() {
+      const next = compact ? window.scrollY > 24 : window.scrollY > 80;
+      if (next === compact) return;
+      compact = next;
+      nav.classList.toggle("is-compact", compact);
+      if (compact) setNavOpen(false);
+      navToggle.inert = compact;
+      navLinks.inert = compact || (!nav.classList.contains("is-open") && mobileNav.matches);
+    }
 
     function setNavOpen(open) {
       nav.classList.toggle("is-open", open);
       navToggle.setAttribute("aria-expanded", String(open));
       navToggle.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
-      navLinks.inert = !open && mobileNav.matches;
+      navLinks.inert = compact || (!open && mobileNav.matches);
     }
 
     setNavOpen(false);
+    updateCompactNav();
+    window.addEventListener("scroll", updateCompactNav, { passive: true });
     navToggle.addEventListener("click", () => {
       setNavOpen(navToggle.getAttribute("aria-expanded") !== "true");
     });
@@ -395,7 +408,7 @@
       nav.classList.remove("is-open");
       navToggle.setAttribute("aria-expanded", "false");
       navToggle.setAttribute("aria-label", "Open navigation");
-      navLinks.inert = event.matches;
+      navLinks.inert = compact || event.matches;
     });
 
     const PRESETS = {
