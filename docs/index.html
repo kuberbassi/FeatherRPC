@@ -387,6 +387,13 @@
     setNavOpen(false);
     updateCompactNav();
     window.addEventListener("scroll", updateCompactNav, { passive: true });
+    nav.querySelector(".nav-inner").addEventListener("click", (event) => {
+      if (!event.target.closest(".brand") && !compact) return;
+      if (!event.target.closest(".brand") && event.target.closest("a, button")) return;
+      event.preventDefault();
+      if (lenis && !prefersReducedMotion.matches) lenis.scrollTo(0);
+      else window.scrollTo({ top: 0, behavior: prefersReducedMotion.matches ? "instant" : "smooth" });
+    });
     navToggle.addEventListener("click", () => {
       setNavOpen(navToggle.getAttribute("aria-expanded") !== "true");
     });
