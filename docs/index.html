@@ -33,7 +33,7 @@
 
   <link rel="icon" type="image/png" href="assets/logo.png" />
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.3.30/dist/lenis.css" />
-  <link rel="stylesheet" href="styles.css?v=20261209-motion2" />
+  <link rel="stylesheet" href="styles.css?v=20261213-nav" />
   <script defer src="https://unpkg.com/lenis@1.3.30/dist/lenis.min.js"></script>
 
   <script type="application/ld+json">
@@ -361,15 +361,24 @@
     }
 
     const nav = document.querySelector(".nav");
+    const brand = nav.querySelector(".brand");
     const navToggle = document.querySelector(".nav-toggle");
     const navLinks = document.querySelector(".nav-links");
     const mobileNav = window.matchMedia("(max-width: 640px)");
     document.documentElement.classList.add("has-js-nav");
     let compact = false;
 
+    function syncNavWidths() {
+      const fullW = nav.getBoundingClientRect().width;
+      const compactW = brand.getBoundingClientRect().width + 34;
+      if (fullW > 0) nav.style.setProperty("--nav-full-w", `${fullW.toFixed(1)}px`);
+      if (compactW > 34) nav.style.setProperty("--nav-compact-w", `${compactW.toFixed(1)}px`);
+    }
+
     function updateCompactNav() {
       const next = compact ? window.scrollY > 24 : window.scrollY > 80;
       if (next === compact) return;
+      syncNavWidths();
       compact = next;
       nav.classList.toggle("is-compact", compact);
       if (compact) setNavOpen(false);
@@ -384,8 +393,10 @@
       navLinks.inert = compact || (!open && mobileNav.matches);
     }
 
+    syncNavWidths();
     setNavOpen(false);
     updateCompactNav();
+    window.addEventListener("resize", syncNavWidths, { passive: true });
     window.addEventListener("scroll", updateCompactNav, { passive: true });
     nav.querySelector(".nav-inner").addEventListener("click", (event) => {
       if (!event.target.closest(".brand") && !compact) return;
@@ -416,6 +427,7 @@
       navToggle.setAttribute("aria-expanded", "false");
       navToggle.setAttribute("aria-label", "Open navigation");
       navLinks.inert = compact || event.matches;
+      syncNavWidths();
     });
 
     const PRESETS = {
