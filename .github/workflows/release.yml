@@ -1,0 +1,170 @@
+name: Release
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - ".github/release-notes/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump"
+        type: choice
+        default: patch
+        options: [patch, minor, major]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  APP: FeatherRPC
+
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!contains(github.event.head_commit.message, '[skip ci]') &&
+       !contains(github.event.head_commit.message, 'chore(release)'))
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      skip: ${{ steps.v.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - id: v
+        shell: bash
+        run: |
+          git fetch --tags --force
+          skip=false
+          if [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
+            skip=true
+          else
+            last=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+            if [ -n "$last" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+              # Nothing releasable changed since last tag (ignoring version stamps/docs)?
+              changed=$(git diff --name-only "$last" HEAD -- . ':!docs' ':!*.md' ':!Cargo.toml' ':!extension/manifest.json' ':!.github/release-notes' ':!.github/workflows/pages.yml')
+              [ -z "$changed" ] && skip=true
+            fi
+          fi
+          version=$(node scripts/release/next-version.mjs "${{ github.event.inputs.bump || 'patch' }}")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+          echo "Next version: $version (skip=$skip)"
+
+  windows:
+    needs: prepare
+    if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true'
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Stamp version
+        run: node scripts/release/set-version.mjs $env:VERSION
+      - name: Build
+        run: cargo build --release
+      - name: Ensure NSIS
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue) -and -not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis -y --no-progress
+          }
+      - name: Build installer + artifacts
+        shell: pwsh
+        run: |
+          $nsis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $nsis) { $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $out = "$PWD\dist\$env:APP-$env:VERSION-windows-x64-setup.exe"
+          & $nsis "/DVERSION=$env:VERSION" "/DEXE=$PWD\target\release\feather-rpc.exe" "/DOUTFILE=$out" installer\FeatherRPC.nsi
+          if ($LASTEXITCODE -ne 0) { throw "makensis failed" }
+          # Legacy bridge: pre-installer builds (<= 1.6.0) self-update by fetching an asset named feather-rpc.exe.
+          Copy-Item target\release\feather-rpc.exe dist\feather-rpc.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+          if-no-files-found: error
+
+  extension:
+    needs: prepare
+    if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Stamp version
+        run: node scripts/release/set-version.mjs "$VERSION"
+      - name: Zip extension
+        run: |
+          mkdir -p dist
+          (cd extension && zip -r -X "../dist/${APP}-${VERSION}-chrome-extension.zip" .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, windows, extension]
+    if: needs.prepare.outputs.skip != 'true' && needs.windows.result == 'success' && needs.extension.result == 'success'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum * > /tmp/checksums-sha256.txt && mv /tmp/checksums-sha256.txt checksums-sha256.txt && cat checksums-sha256.txt
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ env.TAG }}
+          generate_release_notes: true
+          files: dist/*
+      - name: Commit stamped version files
+        run: |
+          node scripts/release/set-version.mjs "$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml extension/manifest.json
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -m "chore(release): ${TAG} [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main

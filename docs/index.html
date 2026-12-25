@@ -56,7 +56,7 @@
         "softwareVersion": "1.6.0",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "url": "https://feather.kuberbassi.com/",
-        "downloadUrl": "https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe",
+        "downloadUrl": "https://github.com/kuberbassi/FeatherRPC/releases/latest",
         "codeRepository": "https://github.com/kuberbassi/FeatherRPC",
         "description": "A lightweight event-driven Rust Discord Rich Presence client for Windows, with native desktop media detection and an optional Manifest V3 browser companion.",
         "featureList": [
@@ -133,14 +133,14 @@
 
     <header class="hero">
       <div>
-        <div class="pill"><span class="pill-dot"></span>v1.6.0 &bull; Windows 10 &amp; 11</div>
+        <div class="pill" id="version-pill"><span class="pill-dot"></span>Latest &bull; Windows 10 &amp; 11</div>
         <h1>Discord Rich Presence, <span class="gradient-text">built light in Rust.</span></h1>
         <p class="hero-sub">
           Share what you play on Windows with Discord. FeatherRPC reads desktop media natively, with an optional browser companion for supported sites.
         </p>
 
         <div class="hero-actions">
-          <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/feather-rpc.exe">
+          <a id="dl-windows" class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest">
             <svg class="ti" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8.5v8.5H3V3zm9.5 0H21v8.5h-8.5V3zM3 12.5h8.5V21H3v-8.5zm9.5 0H21V21h-8.5v-8.5z"/></svg>
             <span>Download for Windows</span>
           </a>
@@ -280,12 +280,12 @@
         <div class="card">
           <h3>Install in 3 Steps</h3>
           <ol class="steps">
-            <li><span class="step-num">1</span><span>Download and unzip the extension, and run <code>feather-rpc.exe</code>.</span></li>
+            <li><span class="step-num">1</span><span>Download and unzip the extension, and install FeatherRPC for Windows.</span></li>
             <li><span class="step-num">2</span><span>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and turn on <strong>Developer mode</strong>.</span></li>
             <li><span class="step-num">3</span><span>Click <strong>Load unpacked</strong> and select the unzipped folder.</span></li>
           </ol>
           <div class="card-actions">
-            <a class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest/download/FeatherRPC-Browser-Extension.zip">
+            <a id="dl-extension" class="btn btn-primary" href="https://github.com/kuberbassi/FeatherRPC/releases/latest">
               <svg class="ti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
               <span>Download Extension ZIP</span>
             </a>
@@ -503,6 +503,47 @@
         if (!prefersReducedMotion.matches) animate(".rpc-card", { opacity: [0.7, 1], y: [6, 0] }, { duration: 0.32, ease: "easeOut" });
       }));
     }).catch(() => {});
+    (function loadLatestRelease() {
+      const REPO = "kuberbassi/FeatherRPC";
+      const FALLBACK = `https://github.com/${REPO}/releases/latest`;
+      const trustedUrl = (asset) => {
+        if (!asset || typeof asset.browser_download_url !== "string") return "";
+        try {
+          const url = new URL(asset.browser_download_url);
+          return url.origin === "https://github.com" && url.pathname.startsWith(`/${REPO}/releases/download/`) ? url.href : "";
+        } catch {
+          return "";
+        }
+      };
+      const pick = (assets, tests) => {
+        for (const test of tests) {
+          const match = assets.find((a) => test.test(a.name || "") && trustedUrl(a));
+          if (match) return match;
+        }
+        return null;
+      };
+      fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+        headers: { Accept: "application/vnd.github+json" }
+      }).then((res) => (res.ok ? res.json() : null)).then((data) => {
+        if (!data || !Array.isArray(data.assets)) return;
+        const winAsset = pick(data.assets, [/-windows-x64-setup\.exe$/i, /-setup\.exe$/i, /^feather-rpc\.exe$/i]);
+        const extAsset = pick(data.assets, [/-chrome-extension\.zip$/i, /^FeatherRPC-Browser-Extension\.zip$/i]);
+        const winEl = document.getElementById("dl-windows");
+        const extEl = document.getElementById("dl-extension");
+        const pillEl = document.getElementById("version-pill");
+        if (winEl && winAsset) winEl.href = trustedUrl(winAsset);
+        else if (winEl) winEl.href = data.html_url || FALLBACK;
+        if (extEl && extAsset) extEl.href = trustedUrl(extAsset);
+        else if (extEl) extEl.href = data.html_url || FALLBACK;
+        if (pillEl && typeof data.tag_name === "string" && data.tag_name.trim()) {
+          const ver = data.tag_name.trim().replace(/^v/i, "");
+          pillEl.innerHTML = "";
+          const dot = document.createElement("span");
+          dot.className = "pill-dot";
+          pillEl.append(dot, `v${ver} \u2022 Windows 10 & 11`);
+        }
+      }).catch(() => {});
+    })();
   </script>
 </body>
 </html>

@@ -40,7 +40,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 const REPO_URL: &str = "https://github.com/kuberbassi/FeatherRPC";
 const PLAYING_POLL_INTERVAL: Duration = Duration::from_secs(2);
 const IDLE_POLL_INTERVAL: Duration = Duration::from_secs(4);
-const UPDATE_CHECK_INTERVAL: Duration = Duration::from_secs(4 * 3600);
+const UPDATE_CHECK_INTERVAL: Duration = Duration::from_secs(6 * 3600);
 const UPDATE_RETRY_INTERVAL: Duration = Duration::from_secs(60);
 
 fn enable_dark_mode() {
@@ -224,6 +224,7 @@ fn spawn_install(
 fn main() {
     let _instance_mutex = ensure_single_instance();
     cleanup_old_binary();
+    startup::init_first_run();
     enable_dark_mode();
     let (initial_cfg, _warn) = load_or_init();
     let cfg = Arc::new(Mutex::new(initial_cfg));
@@ -576,7 +577,7 @@ fn main() {
     let update_in_flight = Arc::new(AtomicBool::new(false));
     let mut available_update: Option<UpdateInfo> = None;
 
-    // Periodic background update checker (checks at startup + every 4h, retries on offline boot)
+    // Periodic background update checker (checks ~10s after start + every 6h, retries on offline boot)
     let (update_tx, update_rx) = mpsc::channel::<UpdateMsg>();
     let update_wake: WakeSignal = Arc::new((Mutex::new(false), Condvar::new()));
     let upd_running = Arc::clone(&running);
@@ -585,7 +586,7 @@ fn main() {
     let upd_tx = update_tx.clone();
     let upd_handle = std::thread::spawn(move || {
         // Brief startup delay so networking/Wi-Fi is ready on boot
-        wait_for_next_tick(&upd_wake, Duration::from_secs(5));
+        wait_for_next_tick(&upd_wake, Duration::from_secs(10));
         let mut retries_left: u8 = 3;
 
         while upd_running.load(Ordering::Relaxed) {

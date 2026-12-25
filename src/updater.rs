@@ -5,6 +5,8 @@ use std::io::{Read, Write};
 use std::process::Command;
 use std::time::Duration;
 
+const INSTALLER_SUFFIX: &str = "-windows-x64-setup.exe";
+
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Deserialize)]
@@ -95,7 +97,7 @@ pub fn check_for_updates(repo: &str) -> UpdateStatus {
                     let exe_asset = rel
                         .assets
                         .into_iter()
-                        .find(|a| a.name.eq_ignore_ascii_case("feather-rpc.exe"));
+                        .find(|a| a.name.to_ascii_lowercase().ends_with(INSTALLER_SUFFIX));
                     let (download_url, sha256_digest) = match exe_asset {
                         Some(a) => (
                             Some(a.browser_download_url),
@@ -121,32 +123,39 @@ pub fn check_for_updates(repo: &str) -> UpdateStatus {
     }
 }
 
-/// Removes leftover `.old` / `.part` artifacts from a previous self-update.
+fn updates_dir() -> std::path::PathBuf {
+    crate::config::config_dir().join("updates")
+}
+
+/// Removes leftover installers / `.old` / `.part` artifacts from a previous update.
 pub fn cleanup_old_binary() {
+    let _ = fs::remove_dir_all(updates_dir());
     if let Ok(exe) = std::env::current_exe() {
-        let old_path = exe.with_extension("exe.old");
-        let part_path = exe.with_extension("exe.part");
-        let _ = fs::remove_file(old_path);
-        let _ = fs::remove_file(part_path);
+        let _ = fs::remove_file(exe.with_extension("exe.old"));
+        let _ = fs::remove_file(exe.with_extension("exe.part"));
     }
 }
 
-/// Downloads the updated `feather-rpc.exe` from GitHub, verifies PE header + SHA-256,
-/// swaps the running executable in-place, and spawns the new version.
+/// Downloads the NSIS installer from GitHub, verifies PE header + SHA-256, then runs it
+/// silently (`/S /UPDATE /R`: silent, keep data, relaunch). The caller must exit the app
+/// right after this returns `Ok`.
 pub fn download_and_apply_update(repo: &str, info: &UpdateInfo) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+
     let url = info
         .download_url
         .as_deref()
         .filter(|u| is_allowed_download_url(repo, u))
-        .ok_or_else(|| "No trusted feather-rpc.exe asset URL in release".to_string())?;
+        .ok_or_else(|| "No trusted installer asset URL in release".to_string())?;
 
-    let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let part_path = current_exe.with_extension("exe.part");
-    let old_path = current_exe.with_extension("exe.old");
+    let dir = updates_dir();
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dest = dir.join(format!("FeatherRPC-{}-windows-x64-setup.exe", info.version));
+    let part_path = dir.join("installer.part");
 
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(10))
-        .timeout(Duration::from_secs(60))
+        .timeout(Duration::from_secs(300))
         .build();
     let resp = agent
         .get(url)
@@ -160,7 +169,6 @@ pub fn download_and_apply_update(repo: &str, info: &UpdateInfo) -> Result<(), St
     let mut buf = [0u8; 16384];
     let mut total: usize = 0;
     let mut header = [0u8; 2];
-    let mut header_len: usize = 0;
 
     loop {
         let n = reader.read(&mut buf).map_err(|e| {
@@ -170,12 +178,9 @@ pub fn download_and_apply_update(repo: &str, info: &UpdateInfo) -> Result<(), St
         if n == 0 {
             break;
         }
-        for &b in &buf[..n] {
-            if header_len < 2 {
-                header[header_len] = b;
-                header_len += 1;
-            } else {
-                break;
+        if total < 2 {
+            for (i, &b) in buf[..n].iter().take(2 - total).enumerate() {
+                header[total + i] = b;
             }
         }
         if let Err(e) = out.write_all(&buf[..n]) {
@@ -189,7 +194,7 @@ pub fn download_and_apply_update(repo: &str, info: &UpdateInfo) -> Result<(), St
     out.flush().map_err(|e| e.to_string())?;
     drop(out);
 
-    if total == 0 || &header != b"MZ" {
+    if total < 2 || &header != b"MZ" {
         let _ = fs::remove_file(&part_path);
         return Err("Downloaded asset is not a valid Windows executable".into());
     }
@@ -198,31 +203,22 @@ pub fn download_and_apply_update(repo: &str, info: &UpdateInfo) -> Result<(), St
         let actual = to_hex_lower(&hasher.finalize());
         if !actual.eq_ignore_ascii_case(expected) {
             let _ = fs::remove_file(&part_path);
-            return Err("Executable SHA-256 verification failed".into());
+            return Err("Installer SHA-256 verification failed".into());
         }
     }
 
-    if old_path.exists() {
-        let _ = fs::remove_file(&old_path);
-    }
-
-    // Windows allows renaming a running .exe in the same directory.
-    fs::rename(&current_exe, &old_path).map_err(|e| {
+    let _ = fs::remove_file(&dest);
+    fs::rename(&part_path, &dest).map_err(|e| {
         let _ = fs::remove_file(&part_path);
-        format!("Failed to stage current binary: {e}")
+        e.to_string()
     })?;
 
-    if let Err(e) = fs::rename(&part_path, &current_exe) {
-        let _ = fs::rename(&old_path, &current_exe);
-        let _ = fs::remove_file(&part_path);
-        return Err(format!("Failed to replace executable: {e}"));
-    }
-
-    if let Err(e) = Command::new(&current_exe).spawn() {
-        let _ = fs::remove_file(&current_exe);
-        let _ = fs::rename(&old_path, &current_exe);
-        return Err(format!("Failed to launch updated binary: {e}"));
-    }
+    // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP so the installer outlives this process.
+    Command::new(&dest)
+        .args(["/S", "/UPDATE", "/R"])
+        .creation_flags(0x0000_0008 | 0x0000_0200)
+        .spawn()
+        .map_err(|e| format!("Failed to launch installer: {e}"))?;
 
     Ok(())
 }
@@ -245,7 +241,7 @@ mod tests {
     fn download_url_allowlist_blocks_untrusted_origins() {
         assert!(is_allowed_download_url(
             "kuberbassi/FeatherRPC",
-            "https://github.com/kuberbassi/FeatherRPC/releases/download/v1.5.0/feather-rpc.exe"
+            "https://github.com/kuberbassi/FeatherRPC/releases/download/v1.5.0/FeatherRPC-1.5.0-windows-x64-setup.exe"
         ));
         assert!(is_allowed_download_url(
             "kuberbassi/FeatherRPC",
@@ -257,7 +253,7 @@ mod tests {
         ));
         assert!(!is_allowed_download_url(
             "kuberbassi/FeatherRPC",
-            "http://github.com/kuberbassi/FeatherRPC/releases/download/v1.5.0/feather-rpc.exe"
+            "http://github.com/kuberbassi/FeatherRPC/releases/download/v1.5.0/FeatherRPC-1.5.0-windows-x64-setup.exe"
         ));
     }
 }

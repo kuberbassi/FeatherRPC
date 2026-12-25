@@ -27,7 +27,7 @@ pub fn set_enabled(enable: bool) {
         }
         if enable {
             if let Ok(exe) = std::env::current_exe() {
-                let exe_str = format!("\"{}\"", exe.display());
+                let exe_str = format!("\"{}\" --autostart", exe.display());
                 let wide: Vec<u16> = exe_str.encode_utf16().chain(std::iter::once(0)).collect();
                 let bytes = std::slice::from_raw_parts(
                     wide.as_ptr() as *const u8,
@@ -39,5 +39,19 @@ pub fn set_enabled(enable: bool) {
             let _ = RegDeleteValueW(hkey, VALUE_NAME);
         }
         let _ = RegCloseKey(hkey);
+    }
+}
+
+
+/// First run: enable launch-at-login (default ON). On later runs, if enabled, refresh the
+/// Run entry so it points at the current executable (portable -> installed migration).
+pub fn init_first_run() {
+    let marker = crate::config::config_dir().join(".autostart-initialized");
+    if !marker.exists() {
+        set_enabled(true);
+        let _ = std::fs::create_dir_all(crate::config::config_dir());
+        let _ = std::fs::write(&marker, b"1");
+    } else if is_enabled() {
+        set_enabled(true);
     }
 }
