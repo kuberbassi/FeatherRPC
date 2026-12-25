@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FeatherRPC Companion",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Companion extension for the FeatherRPC desktop app. Locally bridges YouTube Music, Netflix, Prime Video, and JioHotstar playback to Discord Rich Presence.",
   "homepage_url": "https://github.com/kuberbassi/FeatherRPC",
   "icons": {
