@@ -266,7 +266,11 @@ fn main() {
     let _ = config_menu.append_items(&[&open_cfg_item, &reload_cfg_item, &reset_cfg_item]);
 
     let update_item = MenuItem::new("Check for Updates", true, None);
-    let github_item = MenuItem::new("GitHub / Support", true, None);
+    let about_menu = Submenu::new("About · Kuber Bassi", true);
+    let github_item = MenuItem::new("GitHub Repository", true, None);
+    let website_item = MenuItem::new("kuberbassi.com", true, None);
+    let email_item = MenuItem::new("me@kuberbassi.com", true, None);
+    let _ = about_menu.append_items(&[&github_item, &website_item, &email_item]);
     let quit_item = MenuItem::new("Quit", true, None);
 
     let _ = menu.append_items(&[
@@ -279,7 +283,7 @@ fn main() {
         &config_menu,
         &PredefinedMenuItem::separator(),
         &update_item,
-        &github_item,
+        &about_menu,
         &PredefinedMenuItem::separator(),
         &quit_item,
     ]);
@@ -737,6 +741,10 @@ fn main() {
                     return;
                 } else if id == github_item.id() {
                     let _ = open::that(REPO_URL);
+                } else if id == website_item.id() {
+                    let _ = open::that("https://kuberbassi.com");
+                } else if id == email_item.id() {
+                    let _ = open::that("mailto:me@kuberbassi.com");
                 } else if id == open_cfg_item.id() {
                     let _ = open::that(config::config_path());
                 } else if id == reload_cfg_item.id() {

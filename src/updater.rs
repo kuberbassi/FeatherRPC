@@ -61,6 +61,7 @@ fn is_allowed_download_url(repo: &str, url: &str) -> bool {
     let repo_prefix = format!("https://github.com/{repo}/releases/download/");
     trimmed.starts_with(&repo_prefix)
         || trimmed.starts_with("https://objects.githubusercontent.com/")
+        || trimmed.starts_with("https://release-assets.githubusercontent.com/")
 }
 
 fn to_hex_lower(bytes: &[u8]) -> String {
