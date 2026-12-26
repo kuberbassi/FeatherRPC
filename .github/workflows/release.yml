@@ -33,6 +33,7 @@ jobs:
       (!contains(github.event.head_commit.message, '[skip ci]') &&
        !contains(github.event.head_commit.message, 'chore(release)'))
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
@@ -69,6 +70,7 @@ jobs:
     needs: prepare
     if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true'
     runs-on: windows-latest
+    timeout-minutes: 30
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -109,6 +111,7 @@ jobs:
     needs: prepare
     if: needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -132,6 +135,7 @@ jobs:
     needs: [prepare, windows, extension]
     if: needs.prepare.outputs.skip != 'true' && needs.windows.result == 'success' && needs.extension.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     env:
       VERSION: ${{ needs.prepare.outputs.version }}
       TAG: ${{ needs.prepare.outputs.tag }}
