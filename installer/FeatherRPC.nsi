@@ -27,7 +27,9 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "${APP}"
+VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "FileVersion" "${VERSION}"
+VIAddVersionKey "CompanyName" "Kuber Bassi"
 VIAddVersionKey "FileDescription" "${APP} Installer"
 
 !define MUI_ICON "..\assets\icon.ico"
