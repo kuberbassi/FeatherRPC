@@ -234,12 +234,13 @@ fn main() {
     let menu = Menu::new();
     let status_item = MenuItem::new(format!("FeatherRPC v{CURRENT_VERSION}"), false, None);
 
-    let (privacy_checked, ts_checked, ytm, nf, pv, jh, om) = {
+    let (privacy_checked, ts_checked, ytm, am, nf, pv, jh, om) = {
         let c = cfg.lock().unwrap();
         (
             c.general.privacy_mode,
             c.general.show_timestamps,
             c.platforms.youtube_music,
+            c.platforms.apple_music,
             c.platforms.netflix,
             c.platforms.prime_video,
             c.platforms.jiohotstar,
@@ -253,11 +254,12 @@ fn main() {
 
     let platforms_menu = Submenu::new("Platforms", true);
     let ytm_item = CheckMenuItem::new("YouTube Music", true, ytm, None);
+    let am_item = CheckMenuItem::new("Apple Music", true, am, None);
     let nf_item = CheckMenuItem::new("Netflix", true, nf, None);
     let pv_item = CheckMenuItem::new("Prime Video", true, pv, None);
     let jh_item = CheckMenuItem::new("JioHotstar", true, jh, None);
     let om_item = CheckMenuItem::new("Other Media", true, om, None);
-    let _ = platforms_menu.append_items(&[&ytm_item, &nf_item, &pv_item, &jh_item, &om_item]);
+    let _ = platforms_menu.append_items(&[&ytm_item, &am_item, &nf_item, &pv_item, &jh_item, &om_item]);
 
     let config_menu = Submenu::new("Config", true);
     let open_cfg_item = MenuItem::new("Open config.toml", true, None);
@@ -354,6 +356,7 @@ fn main() {
 
                 let platform_enabled = match comp.platform.as_str() {
                     "YouTube Music" => snapshot.platforms.youtube_music,
+                    "Apple Music" => snapshot.platforms.apple_music,
                     "Netflix" => snapshot.platforms.netflix,
                     "Prime Video" => snapshot.platforms.prime_video,
                     "JioHotstar" => snapshot.platforms.jiohotstar,
@@ -370,6 +373,7 @@ fn main() {
                 if !snapshot.general.privacy_mode && platform_enabled && !keyword_hidden {
                     let custom_id = match comp.platform.as_str() {
                         "YouTube Music" => &snapshot.app_ids.youtube_music,
+                        "Apple Music" => &snapshot.app_ids.apple_music,
                         "Netflix" => &snapshot.app_ids.netflix,
                         "Prime Video" => &snapshot.app_ids.prime_video,
                         "JioHotstar" => &snapshot.app_ids.jiohotstar,
@@ -409,7 +413,7 @@ fn main() {
                     let icon_url = artwork::platform_icon_url(&comp.platform);
                     let fallback_art = if comp.artwork_url.is_none() && activity_type == 2 {
                         let artist_hint = comp.subtitle.split('•').next().unwrap_or(&comp.subtitle).trim();
-                        artwork::fetch_album_art(&comp.title, artist_hint)
+                        artwork::fetch_album_art_for_platform(&comp.platform, &comp.title, artist_hint)
                     } else {
                         None
                     };
@@ -483,6 +487,7 @@ fn main() {
                 } => {
                     let custom_id = match *platform_key {
                         "youtube_music" => &snapshot.app_ids.youtube_music,
+                        "apple_music" => &snapshot.app_ids.apple_music,
                         "netflix" => &snapshot.app_ids.netflix,
                         "prime_video" => &snapshot.app_ids.prime_video,
                         "jiohotstar" => &snapshot.app_ids.jiohotstar,
@@ -507,7 +512,14 @@ fn main() {
                             let start = now.saturating_sub(pos);
                             (Some(start), Some(start.saturating_add(dur)))
                         } else {
-                            if current != last_state {
+                            let same_track = matches!(
+                                (&current, &last_state),
+                                (
+                                    MediaState::Playing { platform_key: k1, title: t1, artist: a1, .. },
+                                    MediaState::Playing { platform_key: k2, title: t2, artist: a2, .. },
+                                ) if k1 == k2 && t1 == t2 && a1 == a2
+                            );
+                            if !same_track {
                                 track_start_ts = now_secs;
                             }
                             (track_start_ts, None)
@@ -517,7 +529,7 @@ fn main() {
                     };
 
                     let art_url = if *activity_type == 2 {
-                        artwork::fetch_album_art(title, artist)
+                        artwork::fetch_album_art_for_platform(platform, title, artist)
                     } else {
                         None
                     };
@@ -752,6 +764,7 @@ fn main() {
                     privacy_item.set_checked(new_cfg.general.privacy_mode);
                     timestamps_item.set_checked(new_cfg.general.show_timestamps);
                     ytm_item.set_checked(new_cfg.platforms.youtube_music);
+                    am_item.set_checked(new_cfg.platforms.apple_music);
                     nf_item.set_checked(new_cfg.platforms.netflix);
                     pv_item.set_checked(new_cfg.platforms.prime_video);
                     jh_item.set_checked(new_cfg.platforms.jiohotstar);
@@ -765,6 +778,7 @@ fn main() {
                         privacy_item.set_checked(new_cfg.general.privacy_mode);
                         timestamps_item.set_checked(new_cfg.general.show_timestamps);
                         ytm_item.set_checked(new_cfg.platforms.youtube_music);
+                        am_item.set_checked(new_cfg.platforms.apple_music);
                         nf_item.set_checked(new_cfg.platforms.netflix);
                         pv_item.set_checked(new_cfg.platforms.prime_video);
                         jh_item.set_checked(new_cfg.platforms.jiohotstar);
@@ -815,6 +829,8 @@ fn main() {
                         startup::set_enabled(startup_item.is_checked());
                     } else if id == ytm_item.id() {
                         c.platforms.youtube_music = ytm_item.is_checked();
+                    } else if id == am_item.id() {
+                        c.platforms.apple_music = am_item.is_checked();
                     } else if id == nf_item.id() {
                         c.platforms.netflix = nf_item.is_checked();
                     } else if id == pv_item.id() {

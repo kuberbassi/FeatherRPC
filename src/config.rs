@@ -21,15 +21,17 @@ hide_keywords = ["incognito", "inprivate", "private", "password"]
 
 [platforms]
 youtube_music = true
+apple_music = true
 netflix = true
 prime_video = true
 jiohotstar = true
 other_media = true
 
 # Optional: set per-platform Discord Application IDs so Discord shows
-# "Listening to YouTube Music", "Watching Netflix", etc.
+# "Listening to YouTube Music", "Listening to Apple Music", "Watching Netflix", etc.
 [app_ids]
 youtube_music = ""
+apple_music = ""
 netflix = ""
 prime_video = ""
 jiohotstar = ""
@@ -54,6 +56,7 @@ pub struct Config {
 #[serde(default)]
 pub struct AppIdsConfig {
     pub youtube_music: String,
+    pub apple_music: String,
     pub netflix: String,
     pub prime_video: String,
     pub jiohotstar: String,
@@ -78,6 +81,7 @@ pub struct PrivacyConfig {
 #[serde(default)]
 pub struct PlatformsConfig {
     pub youtube_music: bool,
+    pub apple_music: bool,
     pub netflix: bool,
     pub prime_video: bool,
     pub jiohotstar: bool,
@@ -120,6 +124,7 @@ impl Default for PlatformsConfig {
     fn default() -> Self {
         Self {
             youtube_music: true,
+            apple_music: true,
             netflix: true,
             prime_video: true,
             jiohotstar: true,
@@ -200,4 +205,27 @@ pub fn reset_to_defaults() -> Result<Config, String> {
     }
     fs::write(&path, DEFAULT_CONFIG_TOML).map_err(|e| e.to_string())?;
     Ok(Config::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_config_without_apple_music_defaults_enabled() {
+        let old_toml = r#"
+[platforms]
+youtube_music = true
+netflix = false
+
+[app_ids]
+youtube_music = "12345"
+"#;
+        let parsed: Config = toml::from_str(old_toml).expect("valid legacy config");
+        assert!(parsed.platforms.youtube_music);
+        assert!(parsed.platforms.apple_music);
+        assert!(!parsed.platforms.netflix);
+        assert_eq!(parsed.app_ids.youtube_music, "12345");
+        assert_eq!(parsed.app_ids.apple_music, "");
+    }
 }

@@ -158,9 +158,76 @@ fn search_youtube_web(query: &str) -> Option<String> {
     }
 }
 
-/// Fetches cover art using YouTube Music API first, then YouTube API (cached per track).
-pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
-    let key = format!("{title}||{artist}");
+fn percent_encode(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for &b in input.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            use std::fmt::Write;
+            let _ = write!(&mut out, "%{b:02X}");
+        }
+    }
+    out
+}
+
+fn build_itunes_search_url(query: &str) -> String {
+    let encoded = percent_encode(query);
+    format!("https://itunes.apple.com/search?term={encoded}&media=music&entity=song&limit=1")
+}
+
+fn upgrade_itunes_artwork(url: &str) -> String {
+    if let Some((prefix, file)) = url.rsplit_once('/') {
+        let upgraded = file
+            .replace("100x100bb", "600x600bb")
+            .replace("60x60bb", "600x600bb");
+        return format!("{prefix}/{upgraded}");
+    }
+    url.to_string()
+}
+
+fn parse_itunes_artwork_url(root: &Value) -> Option<String> {
+    let raw = root
+        .pointer("/results/0/artworkUrl100")
+        .or_else(|| root.pointer("/results/0/artworkUrl60"))
+        .and_then(|v| v.as_str())?
+        .trim();
+
+    if !raw.starts_with("https://") || raw.len() > 512 || raw.chars().any(|c| c.is_whitespace()) {
+        return None;
+    }
+
+    let upgraded = upgrade_itunes_artwork(raw);
+    if upgraded.starts_with("https://") && upgraded.len() <= 512 {
+        Some(upgraded)
+    } else {
+        None
+    }
+}
+
+fn search_itunes(query: &str) -> Option<String> {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let url = build_itunes_search_url(trimmed);
+    let resp = http_agent()
+        .get(&url)
+        .set("User-Agent", "FeatherRPC")
+        .call()
+        .ok()?;
+    let root: Value = resp.into_json().ok()?;
+    parse_itunes_artwork_url(&root)
+}
+
+/// Fetches cover art preferring the iTunes Search API for Apple Music and YouTube Music/YouTube otherwise (cached per track).
+pub fn fetch_album_art_for_platform(platform: &str, title: &str, artist: &str) -> Option<String> {
+    let is_apple = platform == "Apple Music";
+    let key = if is_apple {
+        format!("apple||{title}||{artist}")
+    } else {
+        format!("{title}||{artist}")
+    };
     {
         let guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(map) = guard.as_ref() {
@@ -172,11 +239,21 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
 
     let query = if artist.is_empty() {
         title.to_string()
+    } else if title.is_empty() {
+        artist.to_string()
     } else {
         format!("{artist} {title}")
     };
 
-    let art = search_yt_music(&query).or_else(|| search_youtube_web(&query));
+    let art = if is_apple {
+        search_itunes(&query)
+            .or_else(|| search_yt_music(&query))
+            .or_else(|| search_youtube_web(&query))
+    } else {
+        search_yt_music(&query)
+            .or_else(|| search_youtube_web(&query))
+            .or_else(|| search_itunes(&query))
+    };
 
     let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = guard.get_or_insert_with(HashMap::new);
@@ -187,6 +264,12 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
     }
     map.insert(key, art.clone());
     art
+}
+
+/// Fetches cover art using YouTube Music API first, then YouTube API, then iTunes Search API (cached per track).
+#[cfg(test)]
+pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
+    fetch_album_art_for_platform("", title, artist)
 }
 
 pub fn platform_icon_url(platform: &str) -> &'static str {
@@ -209,5 +292,71 @@ mod tests {
         assert!(art.is_some(), "Expected artwork URL, got None");
         let url = art.unwrap();
         assert!(url.starts_with("https://"), "Unexpected URL: {url}");
+    }
+
+    #[test]
+    fn encodes_itunes_search_url_safely() {
+        let url = build_itunes_search_url("The Weeknd & Ariana Grande Save Your Tears");
+        assert_eq!(
+            url,
+            "https://itunes.apple.com/search?term=The%20Weeknd%20%26%20Ariana%20Grande%20Save%20Your%20Tears&media=music&entity=song&limit=1"
+        );
+        let unicode_url = build_itunes_search_url("She Doesn’t Mind");
+        assert!(unicode_url.starts_with("https://itunes.apple.com/search?term="));
+        assert!(!unicode_url.contains(' '));
+        assert!(unicode_url.contains("%E2%80%99"));
+    }
+
+    #[test]
+    fn parses_and_upgrades_itunes_artwork_https_only() {
+        let valid = json!({
+            "resultCount": 1,
+            "results": [{
+                "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/aa/bb/cc/source/100x100bb.jpg"
+            }]
+        });
+        assert_eq!(
+            parse_itunes_artwork_url(&valid).as_deref(),
+            Some("https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/aa/bb/cc/source/600x600bb.jpg")
+        );
+
+        let fallback_60 = json!({
+            "resultCount": 1,
+            "results": [{
+                "artworkUrl60": "https://is2-ssl.mzstatic.com/image/thumb/Music/60x60bb.png"
+            }]
+        });
+        assert_eq!(
+            parse_itunes_artwork_url(&fallback_60).as_deref(),
+            Some("https://is2-ssl.mzstatic.com/image/thumb/Music/600x600bb.png")
+        );
+
+        let insecure = json!({
+            "resultCount": 1,
+            "results": [{
+                "artworkUrl100": "http://is1-ssl.mzstatic.com/image/thumb/Music/100x100bb.jpg"
+            }]
+        });
+        assert_eq!(parse_itunes_artwork_url(&insecure), None);
+
+        let empty = json!({ "resultCount": 0, "results": [] });
+        assert_eq!(parse_itunes_artwork_url(&empty), None);
+
+        let whitespace = json!({
+            "resultCount": 1,
+            "results": [{
+                "artworkUrl100": "https://example.com/bad url/100x100bb.jpg"
+            }]
+        });
+        assert_eq!(parse_itunes_artwork_url(&whitespace), None);
+    }
+
+    #[test]
+    fn upgrades_only_filename_segment_for_itunes_artwork() {
+        let url = "https://is1-ssl.mzstatic.com/image/100x100bb/nested/100x100bb.jpg";
+        assert_eq!(
+            upgrade_itunes_artwork(url),
+            "https://is1-ssl.mzstatic.com/image/100x100bb/nested/600x600bb.jpg"
+        );
     }
 }

@@ -21,8 +21,41 @@ pub enum MediaState {
     Idle,
 }
 
+fn is_apple_music_app_id(app_id: &str) -> bool {
+    let app = app_id.to_lowercase();
+    app.contains("appleinc.applemusicwin")
+        || app.contains("applemusic.exe")
+        || app.contains("applemusic")
+        || app.contains("apple music")
+        || app.contains("appleinc.itunes")
+        || app.contains("itunes.exe")
+        || app == "itunes"
+        || app.ends_with("!itunes")
+}
+
 fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'static str, &'static str) {
     let app = app_id.to_lowercase();
+
+    // Check explicit desktop app IDs first so song titles like "Amazon" or "Netflix" aren't misclassified.
+    if is_apple_music_app_id(&app) {
+        return ("apple_music", "Apple Music");
+    }
+    if app.contains("youtube music") || app.contains("music.youtube") {
+        return ("youtube_music", "YouTube Music");
+    }
+    if app.contains("amazonmusic") || app.contains("amazon music") {
+        return ("other_media", "Amazon Music");
+    }
+    if app.contains("spotify") {
+        return ("other_media", "Spotify");
+    }
+    if app.contains("tidal") {
+        return ("other_media", "TIDAL");
+    }
+    if app.contains("videolan.vlc") || app.contains("vlc.exe") || app == "vlc" || app.ends_with("!vlc") {
+        return ("other_media", "VLC");
+    }
+
     let combined = format!(
         "{app} {} {} {}",
         title.to_lowercase(),
@@ -46,6 +79,108 @@ fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'s
     }
 }
 
+fn split_artist_album(raw: &str) -> Option<(String, String)> {
+    for sep in [" — ", " – "] {
+        if let Some((left, right)) = raw.split_once(sep) {
+            let artist = left.trim();
+            let album = right.trim();
+            if !artist.is_empty() && !album.is_empty() {
+                return Some((artist.to_string(), album.to_string()));
+            }
+        }
+    }
+    None
+}
+
+fn clean_field(raw: &str) -> String {
+    raw.replace('\u{00A0}', " ").trim().to_string()
+}
+
+fn normalize_track_metadata(
+    platform_key: &str,
+    raw_title: &str,
+    raw_artist: &str,
+    raw_album: &str,
+    raw_subtitle: &str,
+    raw_album_artist: &str,
+) -> (String, String, String) {
+    let title = clean_field(raw_title);
+    let mut artist = clean_field(raw_artist);
+    let mut album = clean_field(raw_album);
+    let subtitle = clean_field(raw_subtitle);
+    let album_artist = clean_field(raw_album_artist);
+
+    if artist.is_empty() && !subtitle.is_empty() {
+        artist = subtitle;
+    } else if artist.is_empty() && !album_artist.is_empty() {
+        artist = album_artist;
+    }
+
+    if platform_key == "apple_music" {
+        if let Some((parsed_artist, parsed_album)) = split_artist_album(&artist) {
+            artist = parsed_artist;
+            if album.is_empty() {
+                album = parsed_album;
+            }
+        }
+    }
+
+    (title, artist, album)
+}
+
+fn format_display_state(
+    platform_key: &str,
+    platform_label: &str,
+    title: &str,
+    artist: &str,
+    album: &str,
+) -> String {
+    if platform_key == "apple_music"
+        && !artist.is_empty()
+        && !album.is_empty()
+        && !album.eq_ignore_ascii_case(title)
+        && !album.eq_ignore_ascii_case(artist)
+    {
+        format!("{artist} • {album}")
+    } else if !artist.is_empty() {
+        artist.to_string()
+    } else if !album.is_empty() {
+        album.to_string()
+    } else {
+        platform_label.to_string()
+    }
+}
+
+fn compute_timeline_secs(
+    start_100ns: Option<i64>,
+    pos_100ns: Option<i64>,
+    end_100ns: Option<i64>,
+    last_updated_filetime_100ns: Option<i64>,
+    now_unix: u64,
+) -> (Option<u64>, Option<u64>) {
+    let start = start_100ns
+        .map(|t| (t / 10_000_000).max(0) as u64)
+        .unwrap_or(0);
+    let pos = pos_100ns.map(|t| ((t / 10_000_000).max(0) as u64).saturating_sub(start));
+    let end = end_100ns
+        .map(|t| ((t / 10_000_000).max(0) as u64).saturating_sub(start))
+        .filter(|&e| e > 0);
+    let last_updated_unix = last_updated_filetime_100ns.and_then(|u| {
+        // Windows FILETIME (100ns since 1601-01-01) -> Unix seconds; ignore unset timestamps.
+        let secs = u / 10_000_000;
+        (secs >= 11_644_473_600).then_some((secs - 11_644_473_600) as u64)
+    });
+    let live_pos = match (pos, last_updated_unix) {
+        (Some(p), Some(lu)) if now_unix >= lu => Some(p.saturating_add(now_unix - lu)),
+        _ => pos,
+    };
+    let clamped_pos = match (live_pos, end) {
+        (Some(p), Some(e)) => Some(p.min(e)),
+        _ => live_pos,
+    };
+    (clamped_pos, end)
+}
+
 fn is_browser_app_id(app_id: &str) -> bool {
     let app = app_id.to_lowercase();
     [
@@ -64,6 +199,7 @@ fn is_browser_app_id(app_id: &str) -> bool {
 fn is_platform_enabled(cfg: &Config, key: &str) -> bool {
     match key {
         "youtube_music" => cfg.platforms.youtube_music,
+        "apple_music" => cfg.platforms.apple_music,
         "netflix" => cfg.platforms.netflix,
         "prime_video" => cfg.platforms.prime_video,
         "jiohotstar" => cfg.platforms.jiohotstar,
@@ -141,22 +277,38 @@ pub fn poll_media(
         return MediaState::Idle;
     };
 
-    let title = props.Title().map(|s| s.to_string()).unwrap_or_default();
-    let artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
-    let album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
+    let raw_title = props.Title().map(|s| s.to_string()).unwrap_or_default();
+    let raw_artist = props.Artist().map(|s| s.to_string()).unwrap_or_default();
+    let raw_album = props.AlbumTitle().map(|s| s.to_string()).unwrap_or_default();
+    let raw_subtitle = props.Subtitle().map(|s| s.to_string()).unwrap_or_default();
+    let raw_album_artist = props.AlbumArtist().map(|s| s.to_string()).unwrap_or_default();
+
+    let (platform_key, platform_label) = detect_platform(&app_id, &raw_title, &raw_artist, &raw_album);
+    let (title, artist, album) = normalize_track_metadata(
+        platform_key,
+        &raw_title,
+        &raw_artist,
+        &raw_album,
+        &raw_subtitle,
+        &raw_album_artist,
+    );
 
     if title.is_empty() && artist.is_empty() {
         return MediaState::Idle;
     }
 
-    let check_text = format!("{} {}", title.to_lowercase(), artist.to_lowercase());
+    let check_text = format!(
+        "{} {} {}",
+        title.to_lowercase(),
+        artist.to_lowercase(),
+        album.to_lowercase()
+    );
     for kw in &cfg.privacy.hide_keywords {
         if !kw.is_empty() && check_text.contains(&kw.to_lowercase()) {
             return MediaState::Hidden("Keyword Filter");
         }
     }
 
-    let (platform_key, platform_label) = detect_platform(&app_id, &title, &artist, &album);
     if !is_platform_enabled(cfg, platform_key) {
         return MediaState::Hidden("Platform Disabled");
     }
@@ -167,13 +319,7 @@ pub fn poll_media(
         title.clone()
     };
 
-    let state = if !artist.is_empty() {
-        artist.clone()
-    } else if !album.is_empty() {
-        album.clone()
-    } else {
-        platform_label.to_string()
-    };
+    let state = format_display_state(platform_key, platform_label, &title, &artist, &album);
 
     let activity_type = match platform_key {
         "netflix" | "prime_video" | "jiohotstar" => 3, // Watching
@@ -184,22 +330,15 @@ pub fn poll_media(
         .GetTimelineProperties()
         .ok()
         .map(|tl| {
-            let pos = tl.Position().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
-            let end = tl.EndTime().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
-            let last_updated_unix = tl.LastUpdatedTime().ok().and_then(|dt| {
-                // Windows FILETIME (100ns since 1601-01-01) -> Unix seconds; ignore unset timestamps.
-                let secs = dt.UniversalTime / 10_000_000;
-                (secs >= 11_644_473_600).then_some((secs - 11_644_473_600) as u64)
-            });
+            let start = tl.StartTime().ok().map(|t| t.Duration);
+            let pos = tl.Position().ok().map(|t| t.Duration);
+            let end = tl.EndTime().ok().map(|t| t.Duration);
+            let last_updated = tl.LastUpdatedTime().ok().map(|dt| dt.UniversalTime);
             let now_unix = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
                 .unwrap_or(0);
-            let live_pos = match (pos, last_updated_unix) {
-                (Some(p), Some(lu)) if now_unix >= lu => Some(p + (now_unix - lu)),
-                _ => pos,
-            };
-            (live_pos, end.filter(|&e| e > 0))
+            compute_timeline_secs(start, pos, end, last_updated, now_unix)
         })
         .unwrap_or((None, None));
 
@@ -232,9 +371,173 @@ mod tests {
             assert!(is_browser_app_id(app_id), "Expected browser app ID: {app_id}");
         }
         assert!(!is_browser_app_id("Crunchyroll"));
+        assert!(!is_browser_app_id("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App"));
         assert_eq!(
             detect_platform("chrome.exe", "Naruto Episode 141", "Naruto", ""),
             ("other_media", "Music")
         );
+    }
+
+    #[test]
+    fn detects_apple_music_and_itunes_sessions() {
+        for app_id in [
+            "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App",
+            "AppleMusic.exe",
+            "C:\\Program Files\\Apple Music\\AppleMusic.exe",
+            "AppleInc.iTunes_nzyj5cx40ttqa!iTunes",
+            "iTunes.exe",
+            "itunes",
+        ] {
+            assert_eq!(
+                detect_platform(app_id, "Blinding Lights", "The Weeknd", "After Hours"),
+                ("apple_music", "Apple Music"),
+                "Expected Apple Music for app_id: {app_id}"
+            );
+        }
+
+        // Song titles mentioning Netflix/Amazon in Apple Music must stay Apple Music.
+        assert_eq!(
+            detect_platform(
+                "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App",
+                "Amazon",
+                "Artist",
+                "Album"
+            ),
+            ("apple_music", "Apple Music")
+        );
+        assert_eq!(
+            detect_platform(
+                "AppleInc.AppleMusicWin_nzyj5cx40ttqa!App",
+                "Netflix & Chill",
+                "Artist",
+                "Album"
+            ),
+            ("apple_music", "Apple Music")
+        );
+    }
+
+    #[test]
+    fn detects_other_desktop_media_apps_cleanly() {
+        assert_eq!(
+            detect_platform("music.youtube.com-12345!App", "Song", "Artist", ""),
+            ("youtube_music", "YouTube Music")
+        );
+        assert_eq!(
+            detect_platform("AmazonMusic.exe", "Song", "Artist", ""),
+            ("other_media", "Amazon Music")
+        );
+        assert_eq!(
+            detect_platform("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", "Song", "Artist", ""),
+            ("other_media", "Spotify")
+        );
+        assert_eq!(
+            detect_platform("VideoLAN.VLC_paz6r1rewnh0a!App", "Track", "Band", ""),
+            ("other_media", "VLC")
+        );
+        assert_eq!(
+            detect_platform("TIDALMusicAS.TIDAL_abc!App", "Track", "Band", ""),
+            ("other_media", "TIDAL")
+        );
+        assert_eq!(
+            detect_platform("Netflix.exe", "Show", "", ""),
+            ("netflix", "Netflix")
+        );
+    }
+
+    #[test]
+    fn normalizes_apple_music_artist_and_album() {
+        let (title, artist, album) = normalize_track_metadata(
+            "apple_music",
+            "  Blinding Lights\u{00A0}",
+            "The Weeknd — After Hours",
+            "",
+            "",
+            "",
+        );
+        assert_eq!(title, "Blinding Lights");
+        assert_eq!(artist, "The Weeknd");
+        assert_eq!(album, "After Hours");
+        assert_eq!(
+            format_display_state("apple_music", "Apple Music", &title, &artist, &album),
+            "The Weeknd • After Hours"
+        );
+
+        // En-dash packed in subtitle when artist is empty; keep explicit album if present.
+        let (title2, artist2, album2) = normalize_track_metadata(
+            "apple_music",
+            "Starboy",
+            "",
+            "Starboy (Deluxe)",
+            "The Weeknd – Starboy",
+            "",
+        );
+        assert_eq!(title2, "Starboy");
+        assert_eq!(artist2, "The Weeknd");
+        assert_eq!(album2, "Starboy (Deluxe)");
+
+        // Do not split normal artist names containing ASCII hyphens or without separators.
+        let (_, artist3, album3) = normalize_track_metadata(
+            "apple_music",
+            "Take On Me",
+            "a-ha",
+            "Hunting High and Low",
+            "",
+            "",
+        );
+        assert_eq!(artist3, "a-ha");
+        assert_eq!(album3, "Hunting High and Low");
+
+        // Avoid repeating album when it matches title.
+        assert_eq!(
+            format_display_state("apple_music", "Apple Music", "Starboy", "The Weeknd", "Starboy"),
+            "The Weeknd"
+        );
+    }
+
+    #[test]
+    fn computes_and_clamps_smtc_timeline_progress() {
+        let unix_epoch_filetime = 11_644_473_600i64 * 10_000_000;
+        let last_updated = unix_epoch_filetime + 1_000 * 10_000_000;
+        let (pos, dur) = compute_timeline_secs(
+            Some(0),
+            Some(30 * 10_000_000),
+            Some(200 * 10_000_000),
+            Some(last_updated),
+            1_010,
+        );
+        assert_eq!((pos, dur), (Some(40), Some(200)));
+
+        // Clamp live position at track end if LastUpdatedTime is stale.
+        let (pos_clamped, dur_clamped) = compute_timeline_secs(
+            Some(0),
+            Some(195 * 10_000_000),
+            Some(200 * 10_000_000),
+            Some(last_updated),
+            1_050,
+        );
+        assert_eq!((pos_clamped, dur_clamped), (Some(200), Some(200)));
+
+        // Non-zero StartTime offset is subtracted cleanly.
+        let (pos_offset, dur_offset) = compute_timeline_secs(
+            Some(10 * 10_000_000),
+            Some(25 * 10_000_000),
+            Some(110 * 10_000_000),
+            None,
+            1_050,
+        );
+        assert_eq!((pos_offset, dur_offset), (Some(15), Some(100)));
+
+        // Zero duration yields None so caller can fall back to elapsed time.
+        let (pos_zero, dur_zero) = compute_timeline_secs(Some(0), Some(5 * 10_000_000), Some(0), None, 1_050);
+        assert_eq!((pos_zero, dur_zero), (Some(5), None));
+    }
+
+    #[test]
+    fn apple_music_platform_toggle_works() {
+        let mut cfg = Config::default();
+        assert!(is_platform_enabled(&cfg, "apple_music"));
+        cfg.platforms.apple_music = false;
+        assert!(!is_platform_enabled(&cfg, "apple_music"));
+        assert!(is_platform_enabled(&cfg, "youtube_music"));
     }
 }
