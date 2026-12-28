@@ -71,13 +71,18 @@ pub fn start_server(shared: SharedCompanion, wake: WakeSignal) {
                     let body = req[body_idx + 4..].trim();
                     if let Ok(mut payload) = serde_json::from_str::<CompanionPayload>(body) {
                         // Security: only allow https:// URLs and cap lengths
+                        payload.platform = payload.platform.chars().take(64).collect();
+                        payload.title = payload.title.chars().take(128).collect();
+                        payload.subtitle = payload.subtitle.chars().take(128).collect();
                         payload.artwork_url = payload
                             .artwork_url
                             .filter(|u| u.starts_with("https://") && u.len() <= 512);
-                        *shared.lock().unwrap() = Some(CompanionState {
+                        let mut guard = shared.lock().unwrap_or_else(|e| e.into_inner());
+                        *guard = Some(CompanionState {
                             data: payload,
                             updated_at: Instant::now(),
                         });
+                        drop(guard);
                         notify_wake(&wake);
                     }
                 }

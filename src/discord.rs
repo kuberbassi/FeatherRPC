@@ -5,6 +5,18 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const RECONNECT_BACKOFF: Duration = Duration::from_secs(5);
 
+pub struct Activity<'a> {
+    pub details: &'a str,
+    pub state: &'a str,
+    pub activity_type: u8,
+    pub large_image: Option<&'a str>,
+    pub large_text: Option<&'a str>,
+    pub small_image: Option<&'a str>,
+    pub small_text: Option<&'a str>,
+    pub start_ts: Option<u64>,
+    pub end_ts: Option<u64>,
+}
+
 pub struct DiscordIpc {
     app_id: String,
     pipe: Option<File>,
@@ -76,23 +88,18 @@ impl DiscordIpc {
         let mut header = [0u8; 8];
         file.read_exact(&mut header)?;
         let len = u32::from_le_bytes([header[4], header[5], header[6], header[7]]) as usize;
-        let mut buf = vec![0u8; len.min(65536)];
+        if len > 65536 {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "Discord IPC frame exceeds maximum allowed size",
+            ));
+        }
+        let mut buf = vec![0u8; len];
         file.read_exact(&mut buf)?;
         serde_json::from_slice(&buf).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
     }
 
-    pub fn set_activity(
-        &mut self,
-        details: &str,
-        state: &str,
-        activity_type: u8,
-        large_image: Option<&str>,
-        large_text: Option<&str>,
-        small_image: Option<&str>,
-        small_text: Option<&str>,
-        start_ts: Option<u64>,
-        end_ts: Option<u64>,
-    ) -> bool {
+    pub fn set_activity(&mut self, act: Activity<'_>) -> bool {
         if !self.connect() {
             return false;
         }
@@ -103,32 +110,32 @@ impl DiscordIpc {
             .unwrap_or(0);
 
         let mut activity = json!({
-            "details": details,
-            "state": state,
-            "type": activity_type
+            "details": act.details,
+            "state": act.state,
+            "type": act.activity_type
         });
 
         let mut assets = serde_json::Map::new();
-        if let Some(img) = large_image {
+        if let Some(img) = act.large_image {
             assets.insert("large_image".to_string(), json!(img));
         }
-        if let Some(txt) = large_text {
+        if let Some(txt) = act.large_text {
             assets.insert("large_text".to_string(), json!(txt));
         }
-        if let Some(img) = small_image {
+        if let Some(img) = act.small_image {
             assets.insert("small_image".to_string(), json!(img));
         }
-        if let Some(txt) = small_text {
+        if let Some(txt) = act.small_text {
             assets.insert("small_text".to_string(), json!(txt));
         }
         if !assets.is_empty() {
             activity["assets"] = Value::Object(assets);
         }
 
-        if let Some(start) = start_ts {
+        if let Some(start) = act.start_ts {
             let mut ts = serde_json::Map::new();
             ts.insert("start".to_string(), json!(start));
-            if let Some(end) = end_ts {
+            if let Some(end) = act.end_ts {
                 ts.insert("end".to_string(), json!(end));
             }
             activity["timestamps"] = Value::Object(ts);

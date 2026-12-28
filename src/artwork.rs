@@ -18,6 +18,13 @@ fn http_agent() -> &'static ureq::Agent {
 pub const FALLBACK_COVER_URL: &str =
     "https://raw.githubusercontent.com/kuberbassi/FeatherRPC/main/assets/logo.png";
 
+fn is_valid_yt_video_id(vid: &str) -> bool {
+    vid.len() == 11
+        && vid
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 fn upgrade_thumbnail(url: &str) -> String {
     if url.contains("googleusercontent.com") {
         // Upgrade small square thumbnails (=w60-h60-..., =w120-h120-...) to crisp 544x544 square
@@ -31,7 +38,7 @@ fn upgrade_thumbnail(url: &str) -> String {
         if let Some(start) = url.find("/vi/") {
             let rest = &url[start + 4..];
             if let Some(vid) = rest.split('/').next() {
-                if vid.len() == 11 {
+                if is_valid_yt_video_id(vid) {
                     let maxres = format!("https://i.ytimg.com/vi/{vid}/maxresdefault.jpg");
                     if http_agent().head(&maxres).call().is_ok() {
                         return maxres;
@@ -49,6 +56,7 @@ fn best_thumb_from_array(thumbs: &Value) -> Option<String> {
     arr.last()
         .and_then(|t| t.get("url"))
         .and_then(|u| u.as_str())
+        .filter(|u| u.starts_with("https://"))
         .map(upgrade_thumbnail)
 }
 
@@ -106,7 +114,7 @@ fn find_first_video_id(val: &Value) -> Option<String> {
     match val {
         Value::Object(map) => {
             if let Some(vid) = map.get("videoRenderer").and_then(|v| v.get("videoId")).and_then(|v| v.as_str()) {
-                if vid.len() == 11 {
+                if is_valid_yt_video_id(vid) {
                     return Some(vid.to_string());
                 }
             }
@@ -154,7 +162,7 @@ fn search_youtube_web(query: &str) -> Option<String> {
 pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
     let key = format!("{title}||{artist}");
     {
-        let guard = CACHE.lock().unwrap();
+        let guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(map) = guard.as_ref() {
             if let Some(cached) = map.get(&key) {
                 return cached.clone();
@@ -170,7 +178,7 @@ pub fn fetch_album_art(title: &str, artist: &str) -> Option<String> {
 
     let art = search_yt_music(&query).or_else(|| search_youtube_web(&query));
 
-    let mut guard = CACHE.lock().unwrap();
+    let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = guard.get_or_insert_with(HashMap::new);
     if map.len() >= 200 {
         if let Some(evict_key) = map.keys().next().cloned() {

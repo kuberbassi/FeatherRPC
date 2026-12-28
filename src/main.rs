@@ -10,7 +10,7 @@ mod updater;
 
 use companion::{notify_wake, start_server, SharedCompanion, WakeSignal};
 use config::{load_or_init, reset_to_defaults, save};
-use discord::DiscordIpc;
+use discord::{Activity, DiscordIpc};
 use media::{poll_media, MediaState};
 use muda::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -399,7 +399,7 @@ fn main() {
                             (now_secs, comp.position_secs, comp.duration_secs)
                         {
                             let start = now.saturating_sub(pos);
-                            (Some(start), Some(start + dur))
+                            (Some(start), Some(start.saturating_add(dur)))
                         } else {
                             (None, None)
                         }
@@ -436,17 +436,17 @@ fn main() {
                         || last_sent.as_ref().is_none_or(|prev| !prev.matches_approx(&candidate));
 
                     if needs_send
-                        && ipc.set_activity(
-                            &candidate.details,
-                            &candidate.state,
-                            candidate.activity_type,
-                            Some(&candidate.large_image),
-                            Some(&candidate.large_text),
-                            Some(&candidate.small_image),
-                            Some(&candidate.small_text),
-                            candidate.start_ts,
-                            candidate.end_ts,
-                        )
+                        && ipc.set_activity(Activity {
+                            details: &candidate.details,
+                            state: &candidate.state,
+                            activity_type: candidate.activity_type,
+                            large_image: Some(&candidate.large_image),
+                            large_text: Some(&candidate.large_text),
+                            small_image: Some(&candidate.small_image),
+                            small_text: Some(&candidate.small_text),
+                            start_ts: candidate.start_ts,
+                            end_ts: candidate.end_ts,
+                        })
                     {
                         last_sent = Some(candidate);
                         activity_active = true;
@@ -505,7 +505,7 @@ fn main() {
                             (now_secs, *position_secs, *duration_secs)
                         {
                             let start = now.saturating_sub(pos);
-                            (Some(start), Some(start + dur))
+                            (Some(start), Some(start.saturating_add(dur)))
                         } else {
                             if current != last_state {
                                 track_start_ts = now_secs;
@@ -541,17 +541,17 @@ fn main() {
                         || last_sent.as_ref().is_none_or(|prev| !prev.matches_approx(&candidate));
 
                     if needs_send
-                        && ipc.set_activity(
-                            &candidate.details,
-                            &candidate.state,
-                            candidate.activity_type,
-                            Some(&candidate.large_image),
-                            Some(&candidate.large_text),
-                            Some(&candidate.small_image),
-                            Some(&candidate.small_text),
-                            candidate.start_ts,
-                            candidate.end_ts,
-                        )
+                        && ipc.set_activity(Activity {
+                            details: &candidate.details,
+                            state: &candidate.state,
+                            activity_type: candidate.activity_type,
+                            large_image: Some(&candidate.large_image),
+                            large_text: Some(&candidate.large_text),
+                            small_image: Some(&candidate.small_image),
+                            small_text: Some(&candidate.small_text),
+                            start_ts: candidate.start_ts,
+                            end_ts: candidate.end_ts,
+                        })
                     {
                         last_sent = Some(candidate);
                         activity_active = true;

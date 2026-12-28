@@ -186,9 +186,10 @@ pub fn poll_media(
         .map(|tl| {
             let pos = tl.Position().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
             let end = tl.EndTime().ok().map(|t| (t.Duration / 10_000_000).max(0) as u64);
-            let last_updated_unix = tl.LastUpdatedTime().ok().map(|dt| {
-                // Windows FILETIME (100ns since 1601-01-01) -> Unix seconds
-                ((dt.UniversalTime / 10_000_000) - 11_644_473_600).max(0) as u64
+            let last_updated_unix = tl.LastUpdatedTime().ok().and_then(|dt| {
+                // Windows FILETIME (100ns since 1601-01-01) -> Unix seconds; ignore unset timestamps.
+                let secs = dt.UniversalTime / 10_000_000;
+                (secs >= 11_644_473_600).then_some((secs - 11_644_473_600) as u64)
             });
             let now_unix = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

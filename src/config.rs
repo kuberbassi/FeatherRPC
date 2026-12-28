@@ -40,7 +40,7 @@ check_on_startup = true
 auto_install = true
 "#;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
     pub general: GeneralConfig,
@@ -90,18 +90,6 @@ pub struct UpdaterConfig {
     pub repo: String,
     pub check_on_startup: bool,
     pub auto_install: bool,
-}
-
-impl Default for Config {
-    fn default() -> Self {
-        Self {
-            general: GeneralConfig::default(),
-            privacy: PrivacyConfig::default(),
-            platforms: PlatformsConfig::default(),
-            app_ids: AppIdsConfig::default(),
-            updater: UpdaterConfig::default(),
-        }
-    }
 }
 
 impl Default for GeneralConfig {
