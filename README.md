@@ -130,8 +130,3 @@ The Windows executable is written to `target/release/feather-rpc.exe`.
 
 
 Copyright © 2026 kuberbassi. Original project source code is licensed under the [GNU General Public License v3.0 only](LICENSE). Third-party components and assets retain their own licenses and notices.
-
-
-## Code signing policy
-
-See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for signing status, team roles, privacy policy, and verification details. Windows installers and binaries are currently unsigned and verified with SHA-256 checksums and GitHub Artifact Attestations (free SignPath Foundation signing deferred until broader community visibility).

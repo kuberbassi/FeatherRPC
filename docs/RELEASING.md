@@ -20,3 +20,10 @@ None required (uses `GITHUB_TOKEN`; the workflow has `contents: write`). If `mai
 
 ## Auto-update / startup
 The app checks ~10s after start and every 6h (`[updater] auto_install = true` by default), verifies the asset's sha256 digest and runs the installer `/S /UPDATE /R`. Launch-at-login is enabled on first run (HKCU Run key, `--autostart`), with the tray toggle "Run on Startup".
+
+
+## Ed25519 Checksum Signing Public Key
+Releases automatically sign `checksums-sha256.txt` → `checksums-sha256.txt.sig` using the repository's `UPDATE_SIGNING_PRIVATE_KEY` secret. Verify with:
+```sh
+node scripts/release/sign-checksums.mjs --verify checksums-sha256.txt checksums-sha256.txt.sig MCowBQYDK2VwAyEAg5w5S7E7GiBDJ6/6olVfLXb7UV9zxHkzEAeIuXd/p1o=
+```
