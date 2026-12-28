@@ -269,10 +269,11 @@ fn main() {
 
     let update_item = MenuItem::new("Check for Updates", true, None);
     let about_menu = Submenu::new("About · Kuber Bassi", true);
+    let app_site_item = MenuItem::new("feather.kuberbassi.com", true, None);
     let github_item = MenuItem::new("GitHub Repository", true, None);
     let website_item = MenuItem::new("kuberbassi.com", true, None);
     let email_item = MenuItem::new("me@kuberbassi.com", true, None);
-    let _ = about_menu.append_items(&[&github_item, &website_item, &email_item]);
+    let _ = about_menu.append_items(&[&app_site_item, &github_item, &website_item, &email_item]);
     let quit_item = MenuItem::new("Quit", true, None);
 
     let _ = menu.append_items(&[
@@ -751,6 +752,8 @@ fn main() {
                     let _ = bg_handle.join();
                     let _ = upd_handle.join();
                     return;
+                } else if id == app_site_item.id() {
+                    let _ = open::that("https://feather.kuberbassi.com/");
                 } else if id == github_item.id() {
                     let _ = open::that(REPO_URL);
                 } else if id == website_item.id() {
