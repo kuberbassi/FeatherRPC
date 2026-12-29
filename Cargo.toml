@@ -2,7 +2,7 @@
 name = "feather-rpc"
 version = "1.6.6"
 edition = "2021"
-authors = ["kuberbassi"]
+authors = ["Kuber Bassi"]
 description = "Ultra-lightweight, privacy-first Discord Rich Presence client in Rust."
 license = "GPL-3.0-only"
 repository = "https://github.com/kuberbassi/FeatherRPC"

@@ -60,7 +60,7 @@ Section "Install"
   WriteRegStr HKCU "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
-  WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "kuberbassi"
+  WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "Kuber Bassi"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\feather-rpc.exe"
   WriteRegStr HKCU "${UNINST_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINST_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
