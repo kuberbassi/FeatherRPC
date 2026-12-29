@@ -3,3 +3,10 @@
 Cargo.lock
 *.broken
 *.bak
+
+# Local AI agent instructions & skills
+AGENTS.md
+AGENT.md
+CLAUDE.md
+.agents/
+.claude/
