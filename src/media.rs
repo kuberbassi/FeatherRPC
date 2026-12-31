@@ -50,10 +50,25 @@ fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'s
         return ("other_media", "Spotify");
     }
     if app.contains("tidal") {
-        return ("other_media", "TIDAL");
+        return ("tidal", "TIDAL");
     }
     if app.contains("videolan.vlc") || app.contains("vlc.exe") || app == "vlc" || app.ends_with("!vlc") {
-        return ("other_media", "VLC");
+        return ("vlc", "VLC");
+    }
+    if app.contains("plex") {
+        return ("plex", "Plex");
+    }
+    if app.contains("soundcloud") {
+        return ("soundcloud", "SoundCloud");
+    }
+    if app.contains("crunchyroll") {
+        return ("crunchyroll", "Crunchyroll");
+    }
+    if app.contains("disneyplus") || app.contains("disney+") || app.contains("disney plus") {
+        return ("disney_plus", "Disney+");
+    }
+    if app.contains("twitch") {
+        return ("twitch", "Twitch");
     }
 
     let combined = format!(
@@ -74,6 +89,14 @@ fn detect_platform(app_id: &str, title: &str, artist: &str, album: &str) -> (&'s
         ("prime_video", "Prime Video")
     } else if combined.contains("jiohotstar") || combined.contains("hotstar") {
         ("jiohotstar", "JioHotstar")
+    } else if combined.contains("twitch") {
+        ("twitch", "Twitch")
+    } else if combined.contains("disney+") || combined.contains("disney plus") {
+        ("disney_plus", "Disney+")
+    } else if combined.contains("crunchyroll") {
+        ("crunchyroll", "Crunchyroll")
+    } else if combined.contains("soundcloud") {
+        ("soundcloud", "SoundCloud")
     } else {
         ("other_media", "Music")
     }
@@ -203,6 +226,13 @@ fn is_platform_enabled(cfg: &Config, key: &str) -> bool {
         "netflix" => cfg.platforms.netflix,
         "prime_video" => cfg.platforms.prime_video,
         "jiohotstar" => cfg.platforms.jiohotstar,
+        "twitch" => cfg.platforms.twitch,
+        "disney_plus" => cfg.platforms.disney_plus,
+        "crunchyroll" => cfg.platforms.crunchyroll,
+        "plex" => cfg.platforms.plex,
+        "soundcloud" => cfg.platforms.soundcloud,
+        "tidal" => cfg.platforms.tidal,
+        "vlc" => cfg.platforms.vlc,
         _ => cfg.platforms.other_media,
     }
 }
@@ -322,8 +352,9 @@ pub fn poll_media(
     let state = format_display_state(platform_key, platform_label, &title, &artist, &album);
 
     let activity_type = match platform_key {
-        "netflix" | "prime_video" | "jiohotstar" => 3, // Watching
-        _ => 2,                                        // Listening
+        "netflix" | "prime_video" | "jiohotstar" | "twitch" | "disney_plus" | "crunchyroll"
+        | "plex" => 3, // Watching
+        _ => 2, // Listening
     };
 
     let (position_secs, duration_secs) = session
@@ -432,11 +463,11 @@ mod tests {
         );
         assert_eq!(
             detect_platform("VideoLAN.VLC_paz6r1rewnh0a!App", "Track", "Band", ""),
-            ("other_media", "VLC")
+            ("vlc", "VLC")
         );
         assert_eq!(
             detect_platform("TIDALMusicAS.TIDAL_abc!App", "Track", "Band", ""),
-            ("other_media", "TIDAL")
+            ("tidal", "TIDAL")
         );
         assert_eq!(
             detect_platform("Netflix.exe", "Show", "", ""),
@@ -539,5 +570,11 @@ mod tests {
         cfg.platforms.apple_music = false;
         assert!(!is_platform_enabled(&cfg, "apple_music"));
         assert!(is_platform_enabled(&cfg, "youtube_music"));
+        assert!(is_platform_enabled(&cfg, "vlc"));
+        cfg.platforms.vlc = false;
+        assert!(!is_platform_enabled(&cfg, "vlc"));
+        assert!(is_platform_enabled(&cfg, "twitch"));
+        cfg.platforms.twitch = false;
+        assert!(!is_platform_enabled(&cfg, "twitch"));
     }
 }

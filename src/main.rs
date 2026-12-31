@@ -262,10 +262,11 @@ fn main() {
     let _ = platforms_menu.append_items(&[&ytm_item, &am_item, &nf_item, &pv_item, &jh_item, &om_item]);
 
     let config_menu = Submenu::new("Config", true);
+    let open_settings_item = MenuItem::new("Open Settings…", true, None);
     let open_cfg_item = MenuItem::new("Open config.toml", true, None);
     let reload_cfg_item = MenuItem::new("Reload Config", true, None);
     let reset_cfg_item = MenuItem::new("Reset to Defaults", true, None);
-    let _ = config_menu.append_items(&[&open_cfg_item, &reload_cfg_item, &reset_cfg_item]);
+    let _ = config_menu.append_items(&[&open_settings_item, &open_cfg_item, &reload_cfg_item, &reset_cfg_item]);
 
     let update_item = MenuItem::new("Check for Updates", true, None);
     let about_menu = Submenu::new("About · Kuber Bassi", true);
@@ -298,10 +299,15 @@ fn main() {
         .build()
         .expect("Failed to create tray icon");
 
-    // Start local Browser Companion HTTP server (127.0.0.1:46273)
+    // Start local Browser Companion + Settings HTTP server (127.0.0.1:<companion_port>)
     let shared_companion: SharedCompanion = Arc::new(Mutex::new(None));
     let wake_signal: WakeSignal = Arc::new((Mutex::new(false), Condvar::new()));
-    start_server(Arc::clone(&shared_companion), Arc::clone(&wake_signal));
+    let companion_port = start_server(
+        Arc::clone(&shared_companion),
+        Arc::clone(&wake_signal),
+        Arc::clone(&cfg),
+        Arc::clone(&cfg_version),
+    );
 
     // Background media + Discord RPC loop
     let running = Arc::new(AtomicBool::new(true));
@@ -361,6 +367,13 @@ fn main() {
                     "Netflix" => snapshot.platforms.netflix,
                     "Prime Video" => snapshot.platforms.prime_video,
                     "JioHotstar" => snapshot.platforms.jiohotstar,
+                    "Twitch" => snapshot.platforms.twitch,
+                    "Disney+" => snapshot.platforms.disney_plus,
+                    "Crunchyroll" => snapshot.platforms.crunchyroll,
+                    "Plex" => snapshot.platforms.plex,
+                    "SoundCloud" => snapshot.platforms.soundcloud,
+                    "Tidal" => snapshot.platforms.tidal,
+                    "VLC" => snapshot.platforms.vlc,
                     _ => snapshot.platforms.other_media,
                 };
                 let combined_lower =
@@ -378,6 +391,13 @@ fn main() {
                         "Netflix" => &snapshot.app_ids.netflix,
                         "Prime Video" => &snapshot.app_ids.prime_video,
                         "JioHotstar" => &snapshot.app_ids.jiohotstar,
+                        "Twitch" => &snapshot.app_ids.twitch,
+                        "Disney+" => &snapshot.app_ids.disney_plus,
+                        "Crunchyroll" => &snapshot.app_ids.crunchyroll,
+                        "Plex" => &snapshot.app_ids.plex,
+                        "SoundCloud" => &snapshot.app_ids.soundcloud,
+                        "Tidal" => &snapshot.app_ids.tidal,
+                        "VLC" => &snapshot.app_ids.vlc,
                         _ => "",
                     };
                     let target_app_id = if custom_id.is_empty() {
@@ -492,6 +512,13 @@ fn main() {
                         "netflix" => &snapshot.app_ids.netflix,
                         "prime_video" => &snapshot.app_ids.prime_video,
                         "jiohotstar" => &snapshot.app_ids.jiohotstar,
+                        "twitch" => &snapshot.app_ids.twitch,
+                        "disney_plus" => &snapshot.app_ids.disney_plus,
+                        "crunchyroll" => &snapshot.app_ids.crunchyroll,
+                        "plex" => &snapshot.app_ids.plex,
+                        "soundcloud" => &snapshot.app_ids.soundcloud,
+                        "tidal" => &snapshot.app_ids.tidal,
+                        "vlc" => &snapshot.app_ids.vlc,
                         _ => "",
                     };
                     let target_app_id = if custom_id.is_empty() {
@@ -760,6 +787,8 @@ fn main() {
                     let _ = open::that("https://kuberbassi.com");
                 } else if id == email_item.id() {
                     let _ = open::that("mailto:me@kuberbassi.com");
+                } else if id == open_settings_item.id() {
+                    let _ = open::that(format!("http://127.0.0.1:{companion_port}/settings"));
                 } else if id == open_cfg_item.id() {
                     let _ = open::that(config::config_path());
                 } else if id == reload_cfg_item.id() {

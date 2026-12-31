@@ -52,6 +52,16 @@ pub struct Config {
     pub updater: UpdaterConfig,
 }
 
+pub const DEFAULT_COMPANION_PORT: u16 = 46273;
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_companion_port() -> u16 {
+    DEFAULT_COMPANION_PORT
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AppIdsConfig {
@@ -60,6 +70,13 @@ pub struct AppIdsConfig {
     pub netflix: String,
     pub prime_video: String,
     pub jiohotstar: String,
+    pub twitch: String,
+    pub disney_plus: String,
+    pub crunchyroll: String,
+    pub plex: String,
+    pub soundcloud: String,
+    pub tidal: String,
+    pub vlc: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -69,6 +86,8 @@ pub struct GeneralConfig {
     pub privacy_mode: bool,
     pub show_timestamps: bool,
     pub defer_apps: Vec<String>,
+    #[serde(default = "default_companion_port")]
+    pub companion_port: u16,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -80,11 +99,31 @@ pub struct PrivacyConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PlatformsConfig {
+    #[serde(default = "default_true")]
     pub youtube_music: bool,
+    #[serde(default = "default_true")]
     pub apple_music: bool,
+    #[serde(default = "default_true")]
     pub netflix: bool,
+    #[serde(default = "default_true")]
     pub prime_video: bool,
+    #[serde(default = "default_true")]
     pub jiohotstar: bool,
+    #[serde(default = "default_true")]
+    pub twitch: bool,
+    #[serde(default = "default_true")]
+    pub disney_plus: bool,
+    #[serde(default = "default_true")]
+    pub crunchyroll: bool,
+    #[serde(default = "default_true")]
+    pub plex: bool,
+    #[serde(default = "default_true")]
+    pub soundcloud: bool,
+    #[serde(default = "default_true")]
+    pub tidal: bool,
+    #[serde(default = "default_true")]
+    pub vlc: bool,
+    #[serde(default = "default_true")]
     pub other_media: bool,
 }
 
@@ -103,6 +142,7 @@ impl Default for GeneralConfig {
             privacy_mode: false,
             show_timestamps: true,
             defer_apps: vec!["spotify".to_string(), "crunchyroll".to_string()],
+            companion_port: DEFAULT_COMPANION_PORT,
         }
     }
 }
@@ -128,6 +168,13 @@ impl Default for PlatformsConfig {
             netflix: true,
             prime_video: true,
             jiohotstar: true,
+            twitch: true,
+            disney_plus: true,
+            crunchyroll: true,
+            plex: true,
+            soundcloud: true,
+            tidal: true,
+            vlc: true,
             other_media: true,
         }
     }
@@ -224,6 +271,9 @@ youtube_music = "12345"
         let parsed: Config = toml::from_str(old_toml).expect("valid legacy config");
         assert!(parsed.platforms.youtube_music);
         assert!(parsed.platforms.apple_music);
+        assert!(parsed.platforms.twitch);
+        assert!(parsed.platforms.plex);
+        assert_eq!(parsed.general.companion_port, DEFAULT_COMPANION_PORT);
         assert!(!parsed.platforms.netflix);
         assert_eq!(parsed.app_ids.youtube_music, "12345");
         assert_eq!(parsed.app_ids.apple_music, "");
