@@ -1,6 +1,6 @@
 # FeatherRPC Privacy Policy
 
-**Effective date: December 9, 2026**
+**Effective date: December 31, 2026**
 
 FeatherRPC is a Windows desktop app with an optional browser companion. Media detection and filtering happen on your PC. The app has no FeatherRPC account system, telemetry, advertising SDK or remote service that receives your playback history. Some optional features make direct network requests, described below.
 
